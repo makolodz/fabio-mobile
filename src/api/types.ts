@@ -45,3 +45,29 @@ export type PrintJob = {
 };
 
 export type ApiError = { error: { code: string; message: string } };
+
+// Règles dictées (S4) : schéma de docs/ia.md. L'action est toujours une notification.
+export type RuleTriggerType =
+  | 'machine_becomes_free'
+  | 'print_finished'
+  | 'air_above_threshold'
+  | 'machine_running_unattended';
+
+export type Rule = {
+  trigger: { type: RuleTriggerType; machine_id: string; value?: number; unit?: 'ug_m3' | 'voc_index' | 'celsius' };
+  action: { type: 'notify'; message: string };
+};
+
+export type RefusalReason = 'action_not_allowed' | 'unknown_machine' | 'ambiguous' | 'out_of_scope';
+
+export type RuleDraft =
+  | { status: 'ok'; rule: Rule; summary_fr: string; simulated?: boolean }
+  | { status: 'refused'; reason: RefusalReason; simulated?: boolean };
+
+export type DictatedRule = {
+  id: string;
+  source_phrase: string;
+  rule: Rule;
+  summary_fr: string;
+  status: 'brouillon' | 'active' | 'desactivee';
+};

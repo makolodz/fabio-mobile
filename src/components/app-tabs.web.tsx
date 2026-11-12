@@ -30,6 +30,9 @@ export default function AppTabs() {
           <TabTrigger name="print" href="/print" asChild>
             <TabButton>Impression</TabButton>
           </TabTrigger>
+          <TabTrigger name="rules" href="/rules" asChild>
+            <TabButton>Règles</TabButton>
+          </TabTrigger>
         </CustomTabList>
       </TabList>
     </Tabs>
