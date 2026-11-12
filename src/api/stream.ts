@@ -1,3 +1,5 @@
+import { mockMachines } from '@/mocks/data';
+
 import type { MachineState } from './types';
 
 export type MachineStateEvent = {
@@ -17,15 +19,16 @@ type Listener = (e: MachineStateEvent) => void;
 export function subscribeMachineStates(machineIds: string[], onEvent: Listener): () => void {
   const states: MachineState[] = ['free', 'running', 'fault', 'unknown'];
   const timer = setInterval(() => {
-    if (machineIds.length === 0) return;
-    const id = machineIds[Math.floor(Math.random() * machineIds.length)];
+    // On épargne l'imprimante : son état suit la démo d'impression.
+    const ids = machineIds.filter((i) => i !== 'printer-1');
+    if (ids.length === 0) return;
+    const id = ids[Math.floor(Math.random() * ids.length)];
     const state = states[Math.floor(Math.random() * states.length)];
-    onEvent({
-      machine_id: id,
-      state,
-      power_w: state === 'unknown' ? null : state === 'running' ? 300 : state === 'fault' ? 0 : 2,
-      state_at: new Date().toISOString(),
-    });
+    const power_w = state === 'unknown' ? null : state === 'running' ? 300 : state === 'fault' ? 0 : 2;
+    const state_at = new Date().toISOString();
+    const m = mockMachines.find((x) => x.id === id);
+    if (m) Object.assign(m, { state, power_w, state_at });
+    onEvent({ machine_id: id, state, power_w, state_at });
   }, 5000);
   return () => clearInterval(timer);
 }

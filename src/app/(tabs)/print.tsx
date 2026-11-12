@@ -1,20 +1,53 @@
-import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { startPrintJob } from '@/api/print-jobs';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useMachines } from '@/hooks/use-machines';
 import { usePrintJob } from '@/hooks/use-print-job';
 import { ensureNotificationPermission } from '@/notifications/local';
-
-// Imprimante 3D : la seule machine suivie ici (id du contrat/mock, à remplacer par la liste réelle).
-const PRINTER_ID = 'printer-1';
 
 const STATUS_LABEL = { pending: 'En attente', running: 'En cours', finished: 'Terminée', failed: 'Échec' } as const;
 
 export default function PrintScreen() {
-  const { data: job, isLoading, isError } = usePrintJob(PRINTER_ID);
+  const qc = useQueryClient();
+  const { data: machines } = useMachines();
+  // Seule l'imprimante 3D est suivie et lançable ici. Le serveur revérifie tout.
+  const printer = machines?.find((m) => m.kind === 'printer3d');
+  const printerId = printer?.id ?? '';
+  const { data: job, isLoading, isError } = usePrintJob(printerId);
+  const [error, setError] = useState<string | null>(null);
+
+  const start = useMutation({
+    mutationFn: () => startPrintJob(printerId),
+    onSuccess: () => {
+      setError(null);
+      qc.invalidateQueries({ queryKey: ['print-job', printerId] });
+      qc.invalidateQueries({ queryKey: ['machines'] });
+    },
+    onError: (e: Error) => {
+      setError(e.message);
+      qc.invalidateQueries({ queryKey: ['machines'] });
+    },
+  });
+
+  const canAsk = !!printer && printer.remote_start_allowed && printer.state === 'free' && job?.status !== 'running';
+
+  function confirmStart() {
+    const msg = 'Demander le lancement de l’impression sur l’imprimante 3D ?';
+    if (Platform.OS === 'web') {
+      if (window.confirm(msg)) start.mutate();
+      return;
+    }
+    Alert.alert('Lancer à distance', msg, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Lancer', onPress: () => start.mutate() },
+    ]);
+  }
 
   useEffect(() => {
     ensureNotificationPermission();
@@ -24,7 +57,7 @@ export default function PrintScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ThemedText type="title" style={styles.title}>Impression</ThemedText>
-        {isLoading && <ActivityIndicator />}
+        {(isLoading || !machines) && <ActivityIndicator />}
         {isError && <ThemedText themeColor="textSecondary">Impossible de lire l&apos;impression.</ThemedText>}
         {job === null && <ThemedText themeColor="textSecondary">Aucune impression en cours.</ThemedText>}
         {job && (
@@ -48,6 +81,25 @@ export default function PrintScreen() {
             </ThemedText>
           </ThemedView>
         )}
+        {printer && printer.remote_start_allowed && (
+          <View style={styles.launch}>
+            <Pressable
+              onPress={confirmStart}
+              disabled={!canAsk || start.isPending}
+              style={[styles.button, (!canAsk || start.isPending) && { opacity: 0.45 }]}>
+              <ThemedText style={styles.buttonText}>Lancer à distance</ThemedText>
+            </Pressable>
+            {!canAsk && printer.state !== 'free' && (
+              <ThemedText type="small" themeColor="textSecondary">
+                Disponible seulement quand l&apos;imprimante est libre.
+              </ThemedText>
+            )}
+            {error && <ThemedText type="small" style={styles.error}>{error}</ThemedText>}
+            <ThemedText type="small" themeColor="textSecondary">
+              L&apos;appli envoie une demande ; le serveur vérifie et peut la refuser.
+            </ThemedText>
+          </View>
+        )}
       </SafeAreaView>
     </ThemedView>
   );
@@ -61,5 +113,9 @@ const styles = StyleSheet.create({
   status: { fontSize: 24, lineHeight: 30 },
   track: { height: 12, borderRadius: 6, backgroundColor: '#8A8F9833', overflow: 'hidden' },
   fill: { height: 12, backgroundColor: '#2F6FDE' },
+  launch: { gap: Spacing.two },
+  button: { backgroundColor: '#2F6FDE', borderRadius: Spacing.two, padding: Spacing.three, alignItems: 'center' },
+  buttonText: { color: '#ffffff', fontWeight: '600' },
+  error: { color: '#D64545' },
   sim: { color: '#B97700' },
 });
