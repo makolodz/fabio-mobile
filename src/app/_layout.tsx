@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Redirect, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
@@ -14,12 +14,16 @@ const queryClient = new QueryClient();
 
 function RootStack() {
   const { member, isLoading } = useSession();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!isLoading) SplashScreen.hideAsync();
   }, [isLoading]);
 
   if (isLoading) return null;
+
+  // Sans session, toute route autre que /login y renvoie (sinon la page reste vide).
+  if (!member && pathname !== '/login') return <Redirect href="/login" />;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
