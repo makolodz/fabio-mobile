@@ -1,6 +1,7 @@
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useLive } from '@/api/live-status';
 import { MachineCard } from '@/components/machine-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -9,6 +10,7 @@ import { useMachines } from '@/hooks/use-machines';
 import { useSession } from '@/session/session-context';
 
 export default function MachinesScreen() {
+  const live = useLive();
   const { signOut } = useSession();
   const { data, isLoading, isError, refetch, isRefetching } = useMachines();
 
@@ -23,6 +25,11 @@ export default function MachinesScreen() {
             <ThemedText type="link">Se déconnecter</ThemedText>
           </Pressable>
         </View>
+        {!live && (
+          <ThemedText type="small" style={styles.offline}>
+            Connexion temps réel perdue : les états affichés peuvent être périmés. Reconnexion en cours…
+          </ThemedText>
+        )}
         {isLoading && <ActivityIndicator />}
         {isError && (
           <ThemedText themeColor="textSecondary">
@@ -46,6 +53,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center' },
   safeArea: { flex: 1, width: '100%', maxWidth: MaxContentWidth, paddingHorizontal: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  offline: { color: '#B97700', paddingBottom: Spacing.two },
   title: { fontSize: 36, lineHeight: 40, paddingVertical: Spacing.three },
   list: { gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
 });

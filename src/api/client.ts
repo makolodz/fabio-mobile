@@ -7,6 +7,10 @@ export function setAuthToken(token: string | null) {
   authToken = token;
 }
 
+export function getAuthToken() {
+  return authToken;
+}
+
 export class HttpError extends Error {
   constructor(
     public status: number,
