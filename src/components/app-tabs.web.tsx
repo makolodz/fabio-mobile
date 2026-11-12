@@ -27,6 +27,9 @@ export default function AppTabs() {
           <TabTrigger name="reservations" href="/reservations" asChild>
             <TabButton>Réserver</TabButton>
           </TabTrigger>
+          <TabTrigger name="print" href="/print" asChild>
+            <TabButton>Impression</TabButton>
+          </TabTrigger>
         </CustomTabList>
       </TabList>
     </Tabs>
