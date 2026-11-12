@@ -1,4 +1,4 @@
-import { ActivityIndicator, FlatList, StyleSheet } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MachineCard } from '@/components/machine-card';
@@ -6,16 +6,23 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useMachines } from '@/hooks/use-machines';
+import { useSession } from '@/session/session-context';
 
 export default function MachinesScreen() {
+  const { signOut } = useSession();
   const { data, isLoading, isError, refetch, isRefetching } = useMachines();
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ThemedText type="title" style={styles.title}>
-          Machines
-        </ThemedText>
+        <View style={styles.header}>
+          <ThemedText type="title" style={styles.title}>
+            Machines
+          </ThemedText>
+          <Pressable onPress={signOut} hitSlop={8}>
+            <ThemedText type="link">Se déconnecter</ThemedText>
+          </Pressable>
+        </View>
         {isLoading && <ActivityIndicator />}
         {isError && (
           <ThemedText themeColor="textSecondary">
@@ -38,6 +45,7 @@ export default function MachinesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center' },
   safeArea: { flex: 1, width: '100%', maxWidth: MaxContentWidth, paddingHorizontal: Spacing.three },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 36, lineHeight: 40, paddingVertical: Spacing.three },
   list: { gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
 });
