@@ -1,3 +1,20 @@
+# Fabio — appli mobile (makers)
+
+Appli Expo des makers : machines en direct, réservation, suivi d'impression, lancer à distance (imprimante 3D), règles dictées. Elle parle uniquement à l'API du back-office (`../backoffice`) ; aucune clé Claude ni secret ici, et elle ne commande jamais le matériel directement.
+
+## Brancher l'appli sur le back-office
+
+1. Démarrer le back-office (voir `../backoffice/README.md`) : PostgreSQL (Docker) puis `pnpm dev` sur le port 3000.
+2. Copier `.env.example` en `.env` et régler `EXPO_PUBLIC_API_URL` :
+   - navigateur sur le PC : `http://localhost:3000`
+   - **téléphone réel (Expo Go) : l'IP LAN du PC**, par exemple `http://192.168.1.20:3000` (localhost désignerait le téléphone). PC et téléphone sur le même réseau.
+   - émulateur Android : `http://10.0.2.2:3000`
+3. `eval "$(fnm env --shell bash)" && fnm use 22.23.4`, puis `npx expo start`.
+
+Limites connues : le back-office n'envoie pas d'en-têtes CORS, donc la version **web** de l'appli ne peut pas l'appeler depuis un autre port (le téléphone n'est pas concerné). Les règles dictées exigent `ANTHROPIC_API_KEY` côté back-office ; sans elle l'écran affiche « L'IA n'est pas disponible ».
+
+---
+
 # Welcome to your Expo app 👋
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).

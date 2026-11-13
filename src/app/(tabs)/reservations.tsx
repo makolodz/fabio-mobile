@@ -57,7 +57,8 @@ export default function ReservationsScreen() {
   });
 
   function slotStatus(start: Date): 'free' | 'taken' | 'mine' | 'past' {
-    if (start.getTime() < Date.now()) return 'past';
+    // L'heure en cours reste réservable (le serveur refuse seulement un créneau déjà terminé).
+    if (start.getTime() + 3600_000 <= Date.now()) return 'past';
     const end = start.getTime() + 3600_000;
     const hit = slots.data?.find((r) => start.getTime() < Date.parse(r.endsAt) && end > Date.parse(r.startsAt));
     return hit ? (hit.mine ? 'mine' : 'taken') : 'free';
