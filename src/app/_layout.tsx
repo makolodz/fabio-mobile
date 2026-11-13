@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { SimulatedBanner } from '@/components/simulated-banner';
 import { SessionProvider, useSession } from '@/session/session-context';
 
 SplashScreen.preventAutoHideAsync();
@@ -44,7 +43,6 @@ export default function RootLayout() {
       <SessionProvider>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
           <AnimatedSplashOverlay />
-          <SimulatedBanner />
           <RootStack />
         </ThemeProvider>
       </SessionProvider>

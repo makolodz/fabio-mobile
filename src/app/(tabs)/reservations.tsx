@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { cancelReservation, createReservation, listMyReservations, listReservations } from '@/api/reservations';
+import { cancelReservation, createReservation, listReservations } from '@/api/reservations';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -22,9 +22,9 @@ function slotStart(dayOffset: number, hour: number) {
 
 const fmtDay = (offset: number) =>
   slotStart(offset, 0).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
-const fmtRange = (r: { starts_at: string; ends_at: string }) => {
-  const s = new Date(r.starts_at);
-  const e = new Date(r.ends_at);
+const fmtRange = (r: { startsAt: string; endsAt: string }) => {
+  const s = new Date(r.startsAt);
+  const e = new Date(r.endsAt);
   const t = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   return `${s.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} ${t(s)}–${t(e)}`;
 };
@@ -38,12 +38,10 @@ export default function ReservationsScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const selected = machineId ?? machines[0]?.id ?? null;
 
-  const slots = useQuery({
-    queryKey: ['reservations', selected],
-    queryFn: () => listReservations(selected as string),
-    enabled: !!selected,
-  });
-  const mine = useQuery({ queryKey: ['reservations', 'mine'], queryFn: listMyReservations });
+  // Toutes les réservations à venir : sert aux créneaux de la machine choisie et à « Mes réservations ».
+  const all = useQuery({ queryKey: ['reservations'], queryFn: () => listReservations() });
+  const slots = { data: all.data?.filter((r) => r.machineId === selected) };
+  const mine = { data: all.data?.filter((r) => r.mine) };
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['reservations'] });
   const create = useMutation({
@@ -61,13 +59,13 @@ export default function ReservationsScreen() {
   function slotStatus(start: Date): 'free' | 'taken' | 'mine' | 'past' {
     if (start.getTime() < Date.now()) return 'past';
     const end = start.getTime() + 3600_000;
-    const hit = slots.data?.find((r) => start.getTime() < Date.parse(r.ends_at) && end > Date.parse(r.starts_at));
+    const hit = slots.data?.find((r) => start.getTime() < Date.parse(r.endsAt) && end > Date.parse(r.startsAt));
     return hit ? (hit.mine ? 'mine' : 'taken') : 'free';
   }
 
   const chip = (active: boolean) => [styles.chip, { backgroundColor: active ? '#2F6FDE' : theme.backgroundElement }];
   const chipText = (active: boolean) => ({ color: active ? '#ffffff' : theme.text });
-  const machineName = (id: string) => machines.find((m) => m.id === id)?.name ?? id;
+  const machineName = (id: string) => machines.find((m) => m.id === id)?.name ?? 'Machine';
 
   return (
     <ThemedView style={styles.container}>
@@ -109,6 +107,11 @@ export default function ReservationsScreen() {
               );
             })}
           </View>
+          {all.isError && (
+            <ThemedText type="small" style={{ color: '#D64545' }}>
+              {all.error instanceof Error ? all.error.message : 'Impossible de charger les réservations.'}
+            </ThemedText>
+          )}
           {message && <ThemedText type="small">{message}</ThemedText>}
 
           <ThemedText type="subtitle" style={styles.sub}>Mes réservations</ThemedText>
@@ -116,7 +119,7 @@ export default function ReservationsScreen() {
           {mine.data?.map((r) => (
             <ThemedView key={r.id} type="backgroundElement" style={styles.mineRow}>
               <View style={{ flexShrink: 1 }}>
-                <ThemedText type="smallBold">{machineName(r.machine_id)}</ThemedText>
+                <ThemedText type="smallBold">{machineName(r.machineId)}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">{fmtRange(r)}</ThemedText>
               </View>
               <Pressable onPress={() => cancel.mutate(r.id)}>

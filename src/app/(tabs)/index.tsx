@@ -12,7 +12,7 @@ import { useSession } from '@/session/session-context';
 export default function MachinesScreen() {
   const live = useLive();
   const { signOut } = useSession();
-  const { data, isLoading, isError, refetch, isRefetching } = useMachines();
+  const { data, isLoading, isError, error, refetch, isRefetching } = useMachines();
 
   return (
     <ThemedView style={styles.container}>
@@ -26,15 +26,26 @@ export default function MachinesScreen() {
           </Pressable>
         </View>
         {!live && (
-          <ThemedText type="small" style={styles.offline}>
+          <ThemedText type="small" style={styles.warn}>
             Connexion temps réel perdue : les états affichés peuvent être périmés. Reconnexion en cours…
+          </ThemedText>
+        )}
+        {data?.some((m) => m.simulated) && (
+          <ThemedText type="small" style={styles.warn}>
+            Certaines valeurs viennent du simulateur et sont signalées comme telles.
           </ThemedText>
         )}
         {isLoading && <ActivityIndicator />}
         {isError && (
-          <ThemedText themeColor="textSecondary">
-            Impossible de charger les machines. Tirez pour réessayer.
-          </ThemedText>
+          <ThemedView type="backgroundElement" style={styles.errorBox}>
+            <ThemedText type="smallBold">Impossible de charger les machines</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {error instanceof Error ? error.message : 'Erreur inconnue.'}
+            </ThemedText>
+            <Pressable onPress={() => refetch()}>
+              <ThemedText type="link">Réessayer</ThemedText>
+            </Pressable>
+          </ThemedView>
         )}
         <FlatList
           data={data}
@@ -53,7 +64,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center' },
   safeArea: { flex: 1, width: '100%', maxWidth: MaxContentWidth, paddingHorizontal: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  offline: { color: '#B97700', paddingBottom: Spacing.two },
   title: { fontSize: 36, lineHeight: 40, paddingVertical: Spacing.three },
+  warn: { color: '#B97700', paddingBottom: Spacing.two },
+  errorBox: { borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.two, marginBottom: Spacing.three },
   list: { gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
 });

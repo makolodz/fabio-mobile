@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { login as apiLogin } from '@/api/auth';
-import { setAuthToken } from '@/api/client';
+import { login as apiLogin, logout as apiLogout } from '@/api/auth';
+import { onUnauthorized, setAuthToken } from '@/api/client';
 import type { Member } from '@/api/types';
 
 import { clearSession, loadSession, saveSession } from './token-storage';
@@ -30,6 +30,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const localSignOut = useCallback(async () => {
+    setAuthToken(null);
+    await clearSession();
+    setMember(null);
+  }, []);
+
+  // Jeton expiré ou révoqué : le serveur répond 401, on revient à l'écran de connexion.
+  useEffect(() => onUnauthorized(() => void localSignOut()), [localSignOut]);
+
   const signIn = useCallback(async (email: string, password: string) => {
     const { token, member: m } = await apiLogin(email, password);
     setAuthToken(token);
@@ -38,15 +47,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    setAuthToken(null);
-    await clearSession();
-    setMember(null);
-  }, []);
+    // On tente de révoquer le jeton côté serveur ; la déconnexion locale a lieu dans tous les cas.
+    await apiLogout().catch(() => {});
+    await localSignOut();
+  }, [localSignOut]);
 
-  const value = useMemo(
-    () => ({ member, isLoading, signIn, signOut }),
-    [member, isLoading, signIn, signOut],
-  );
+  const value = useMemo(() => ({ member, isLoading, signIn, signOut }), [member, isLoading, signIn, signOut]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

@@ -33,12 +33,17 @@ export function MachineCard({ machine }: { machine: Machine }) {
         </View>
       </View>
       <ThemedText type="small" themeColor="textSecondary">
-        {formatTime(machine.state_at)}
-        {machine.power_w != null ? ` · ${machine.power_w} W` : ''}
+        {formatTime(machine.stateAt)}
+        {machine.powerW != null ? ` · ${machine.powerW} W` : ''}
       </ThemedText>
       {machine.state === 'unknown' && (
         <ThemedText type="small" themeColor="textSecondary">
-          Capteur muet : l&apos;état réel n&apos;est pas connu.
+          Pas de mesure récente : l&apos;état réel n&apos;est pas connu.
+        </ThemedText>
+      )}
+      {machine.simulated && (
+        <ThemedText type="small" style={styles.sim}>
+          Valeur simulée (pas la vraie machine)
         </ThemedText>
       )}
     </ThemedView>
@@ -51,4 +56,5 @@ const styles = StyleSheet.create({
   name: { fontSize: 22, lineHeight: 28, flexShrink: 1 },
   badge: { borderRadius: 999, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
   badgeText: { color: '#ffffff' },
+  sim: { color: '#B97700' },
 });

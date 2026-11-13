@@ -18,7 +18,7 @@ const MAX_DELAY = 15000;
 
 /**
  * Client SSE minimal (React Native n'a pas d'EventSource).
- * Ouvre GET /api/v1/stream avec le jeton en en-tête, relit les événements,
+ * Ouvre GET /api/stream avec le jeton en en-tête, relit les événements,
  * et se reconnecte tout seul avec un délai croissant. Retourne une fonction d'arrêt.
  */
 export function connectSse({ onEvent, onOpen, onClose }: Options): () => void {
@@ -31,7 +31,7 @@ export function connectSse({ onEvent, onOpen, onClose }: Options): () => void {
     controller = new AbortController();
     try {
       const token = getAuthToken();
-      const res = await fetch(`${API_URL}/api/v1/stream`, {
+      const res = await fetch(`${API_URL}/api/stream`, {
         headers: { Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         signal: controller.signal,
       });

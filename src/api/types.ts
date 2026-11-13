@@ -1,12 +1,12 @@
-// Types alignés sur le contrat d'API (PROPOSITION v0, non implémenté côté serveur).
-// Voir le contrat dans les notes partagées et docs/donnees-mqtt.md.
+// Types alignés sur l'API réelle du back-office (voir backoffice/README.md et ses routes).
+// JSON en camelCase.
 
 export type Role = 'maker' | 'fabmanager';
 
 export type Member = {
   id: string;
   email: string;
-  display_name: string;
+  displayName: string;
   role: Role;
 };
 
@@ -17,34 +17,40 @@ export type Machine = {
   id: string;
   name: string;
   kind: MachineKind;
-  remote_start_allowed: boolean;
+  remoteStartAllowed: boolean;
+  /** « unknown » est décidé par le serveur (plus de mesure récente). */
   state: MachineState;
-  power_w: number | null;
+  powerW: number | null;
   /** Heure de la dernière mesure (null si jamais reçue). */
-  state_at: string | null;
+  stateAt: string | null;
+  /** Vrai si la valeur vient du simulateur : à signaler à l'écran. */
+  simulated: boolean;
 };
 
 export type Reservation = {
   id: string;
-  machine_id: string;
-  starts_at: string;
-  ends_at: string;
-  status: 'active' | 'cancelled';
+  machineId: string;
+  startsAt: string;
+  endsAt: string;
   mine: boolean;
+  /** Renseigné seulement pour les réservations du membre (ou si fabmanager). */
+  memberName: string | null;
 };
+
+export type PrintJobStatus = 'queued' | 'printing' | 'finished' | 'failed' | 'cancelled';
 
 export type PrintJob = {
   id: string;
-  machine_id: string;
-  status: 'pending' | 'running' | 'finished' | 'failed';
-  progress_pct: number | null;
+  machineId: string;
+  memberId: string;
+  reservationId: string | null;
+  status: PrintJobStatus;
+  progressPct: number | null;
   /** Vrai si l'avancement est simulé : à signaler à l'écran. */
   simulated: boolean;
-  started_at: string | null;
-  ended_at: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
 };
-
-export type ApiError = { error: { code: string; message: string } };
 
 // Règles dictées (S4) : schéma de docs/ia.md. L'action est toujours une notification.
 export type RuleTriggerType =
@@ -61,13 +67,12 @@ export type Rule = {
 export type RefusalReason = 'action_not_allowed' | 'unknown_machine' | 'ambiguous' | 'out_of_scope';
 
 export type RuleDraft =
-  | { status: 'ok'; rule: Rule; summary_fr: string; simulated?: boolean }
-  | { status: 'refused'; reason: RefusalReason; simulated?: boolean };
+  | { status: 'draft'; ruleId: string; rule: Rule; description: string }
+  | { status: 'refused'; reason: RefusalReason };
 
 export type DictatedRule = {
   id: string;
-  source_phrase: string;
+  sourcePhrase: string;
   rule: Rule;
-  summary_fr: string;
-  status: 'brouillon' | 'active' | 'desactivee';
+  status: 'draft' | 'active';
 };

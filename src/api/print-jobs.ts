@@ -1,19 +1,21 @@
-import { mockCurrentJob, mockStartJob } from '@/mocks/print-jobs';
-
 import { api } from './client';
-import { USE_MOCKS } from './config';
 import type { PrintJob } from './types';
 
-export async function getCurrentPrintJob(machineId: string): Promise<PrintJob | null> {
-  if (USE_MOCKS) return mockCurrentJob(machineId);
-  return api<PrintJob | null>(`/print-jobs/current?machine_id=${encodeURIComponent(machineId)}`);
+/** Mes impressions, la plus récente d'abord. */
+export function listMyPrintJobs(): Promise<PrintJob[]> {
+  return api<PrintJob[]>('/print-jobs');
 }
 
 /**
  * Demande de lancement à distance. L'appli ne commande pas l'imprimante : le serveur
- * décide (imprimante 3D uniquement, et seulement si elle est libre) et peut refuser.
+ * décide (imprimante 3D uniquement, libre, avec une réservation en cours du membre)
+ * et le worker exécute. Refus : 403, 409.
  */
-export async function startPrintJob(machineId: string): Promise<PrintJob> {
-  if (USE_MOCKS) return mockStartJob(machineId);
-  return api<PrintJob>('/print-jobs', { method: 'POST', body: JSON.stringify({ machine_id: machineId }) });
+export function requestPrintStart(machineId: string, reservationId: string): Promise<PrintJob> {
+  return api<PrintJob>('/print-jobs', { method: 'POST', body: JSON.stringify({ machineId, reservationId }) });
+}
+
+/** Annule une demande pas encore partie (409 si l'impression a déjà démarré). */
+export function cancelPrintRequest(id: string): Promise<void> {
+  return api<void>(`/print-jobs/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

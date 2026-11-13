@@ -1,32 +1,47 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-import { getCurrentPrintJob } from '@/api/print-jobs';
+import { listMyPrintJobs } from '@/api/print-jobs';
+import type { PrintJob } from '@/api/types';
 import { notifyNow } from '@/notifications/local';
 
-/** Suit l'impression en cours d'une machine et notifie une fois à la fin. */
-export function usePrintJob(machineId: string) {
-  const qc = useQueryClient();
+export const PRINT_JOBS_KEY = ['print-jobs'];
+
+const ACTIVE = new Set(['queued', 'printing']);
+
+/**
+ * Mes impressions. Les mises à jour arrivent par le flux SSE (LiveSync invalide ce cache) ;
+ * le rafraîchissement toutes les 5 s pendant une impression est un filet si le flux est coupé.
+ * Une notification locale part quand une impression passe de « en cours » à « terminée »
+ * (elle ne part que si l'appli tourne : le vrai push serveur viendra plus tard).
+ */
+export function usePrintJobs() {
   const query = useQuery({
-    queryKey: ['print-job', machineId],
-    queryFn: () => getCurrentPrintJob(machineId),
-    enabled: !!machineId,
-    refetchInterval: (q) => (q.state.data?.status === 'running' ? 3000 : false),
+    queryKey: PRINT_JOBS_KEY,
+    queryFn: listMyPrintJobs,
+    refetchInterval: (q) => (q.state.data?.some((j) => ACTIVE.has(j.status)) ? 5000 : false),
   });
 
-  const lastStatus = useRef<string | null>(null);
-  const job = query.data;
+  const seen = useRef(new Map<string, PrintJob['status']>());
+  const jobs = query.data;
   useEffect(() => {
-    if (!job) return;
-    // On ne notifie que si on a vu l'impression en cours puis terminée.
-    if (lastStatus.current === 'running' && job.status === 'finished') {
-      notifyNow('Impression terminée', job.simulated ? 'Impression simulée terminée.' : 'Ton impression est terminée.');
+    if (!jobs) return;
+    for (const j of jobs) {
+      const before = seen.current.get(j.id);
+      // On ne notifie que si on a vu l'impression active puis terminée.
+      if (before && ACTIVE.has(before) && j.status === 'finished') {
+        notifyNow('Impression terminée', j.simulated ? 'Impression simulée terminée.' : 'Ton impression est terminée.');
+      }
+      seen.current.set(j.id, j.status);
     }
-    if (lastStatus.current === 'running' && job.status !== 'running') {
-      qc.invalidateQueries({ queryKey: ['machines'] });
-    }
-    lastStatus.current = job.status;
-  }, [job, qc]);
+  }, [jobs]);
 
   return query;
+}
+
+/** L'impression à afficher pour une machine : l'active, sinon la plus récente. */
+export function pickJob(jobs: PrintJob[] | undefined, machineId: string | undefined): PrintJob | null {
+  if (!jobs || !machineId) return null;
+  const mine = jobs.filter((j) => j.machineId === machineId);
+  return mine.find((j) => ACTIVE.has(j.status)) ?? mine[0] ?? null;
 }
