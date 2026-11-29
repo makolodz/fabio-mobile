@@ -8,7 +8,7 @@ import {
 } from 'expo-router/ui';
 import { Pressable, View, StyleSheet } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { BorderWidth, MaxContentWidth, Pop, Radius, Shadow, Spacing } from '@/constants/theme';
 
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
@@ -42,9 +42,8 @@ export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
       <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
+        style={[styles.tabButtonView, { backgroundColor: isFocused ? Pop.violet : Pop.white }]}>
+        <ThemedText type="smallBold" style={{ color: isFocused ? Pop.white : Pop.ink }}>
           {children}
         </ThemedText>
       </ThemedView>
@@ -78,8 +77,11 @@ const styles = StyleSheet.create({
   },
   innerContainer: {
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
+    paddingHorizontal: Spacing.four,
+    borderRadius: Radius.pill,
+    borderWidth: BorderWidth,
+    borderColor: Pop.ink,
+    boxShadow: Shadow.small,
     flexDirection: 'row',
     alignItems: 'center',
     flexGrow: 1,
@@ -88,6 +90,9 @@ const styles = StyleSheet.create({
   },
   brandText: {
     marginRight: 'auto',
+    color: Pop.violet,
+    fontSize: 18,
+    fontWeight: '900',
   },
   pressed: {
     opacity: 0.7,
@@ -95,6 +100,8 @@ const styles = StyleSheet.create({
   tabButtonView: {
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.pill,
+    borderWidth: 2,
+    borderColor: Pop.ink,
   },
 });

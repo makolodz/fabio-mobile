@@ -6,9 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { cancelReservation, createReservation, listReservations } from '@/api/reservations';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Pop, PopStyles, Spacing } from '@/constants/theme';
 import { useMachines } from '@/hooks/use-machines';
-import { useTheme } from '@/hooks/use-theme';
 
 const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 const DAYS = [0, 1, 2];
@@ -30,7 +29,6 @@ const fmtRange = (r: { startsAt: string; endsAt: string }) => {
 };
 
 export default function ReservationsScreen() {
-  const theme = useTheme();
   const qc = useQueryClient();
   const machines = useMachines().data ?? [];
   const [machineId, setMachineId] = useState<string | null>(null);
@@ -64,8 +62,8 @@ export default function ReservationsScreen() {
     return hit ? (hit.mine ? 'mine' : 'taken') : 'free';
   }
 
-  const chip = (active: boolean) => [styles.chip, { backgroundColor: active ? '#2F6FDE' : theme.backgroundElement }];
-  const chipText = (active: boolean) => ({ color: active ? '#ffffff' : theme.text });
+  const chip = (active: boolean) => [PopStyles.chip, { backgroundColor: active ? Pop.violet : Pop.white }];
+  const chipText = (active: boolean) => ({ color: active ? Pop.white : Pop.ink, fontWeight: '800' as const });
   const machineName = (id: string) => machines.find((m) => m.id === id)?.name ?? 'Machine';
 
   return (
@@ -99,9 +97,9 @@ export default function ReservationsScreen() {
                   key={h}
                   disabled={disabled}
                   onPress={() => create.mutate(start)}
-                  style={[styles.slot, { backgroundColor: status === 'mine' ? '#2E9E5B' : theme.backgroundElement }, disabled && { opacity: status === 'mine' ? 1 : 0.45 }]}>
-                  <ThemedText type="smallBold" style={status === 'mine' ? { color: '#fff' } : undefined}>{`${h}h`}</ThemedText>
-                  <ThemedText type="small" themeColor={status === 'mine' ? undefined : 'textSecondary'} style={status === 'mine' ? { color: '#fff' } : undefined}>
+                  style={[styles.slot, { backgroundColor: status === 'mine' ? Pop.green : status === 'free' ? Pop.white : Pop.soft }, disabled && { opacity: status === 'mine' ? 1 : 0.55 }]}>
+                  <ThemedText type="smallBold">{`${h}h`}</ThemedText>
+                  <ThemedText type="small" themeColor={status === 'mine' ? undefined : 'textSecondary'}>
                     {status === 'free' ? 'Libre' : status === 'mine' ? 'À moi' : status === 'taken' ? 'Pris' : 'Passé'}
                   </ThemedText>
                 </Pressable>
@@ -109,16 +107,16 @@ export default function ReservationsScreen() {
             })}
           </View>
           {all.isError && (
-            <ThemedText type="small" style={{ color: '#D64545' }}>
+            <ThemedText type="small" style={PopStyles.error}>
               {all.error instanceof Error ? all.error.message : 'Impossible de charger les réservations.'}
             </ThemedText>
           )}
-          {message && <ThemedText type="small">{message}</ThemedText>}
+          {message && <ThemedText type="small" style={PopStyles.notice}>{message}</ThemedText>}
 
           <ThemedText type="subtitle" style={styles.sub}>Mes réservations</ThemedText>
           {mine.data?.length === 0 && <ThemedText themeColor="textSecondary">Aucune réservation.</ThemedText>}
           {mine.data?.map((r) => (
-            <ThemedView key={r.id} type="backgroundElement" style={styles.mineRow}>
+            <ThemedView key={r.id} type="backgroundElement" style={[PopStyles.card, styles.mineRow]}>
               <View style={{ flexShrink: 1 }}>
                 <ThemedText type="smallBold">{machineName(r.machineId)}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">{fmtRange(r)}</ThemedText>
@@ -140,9 +138,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.three, gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
   title: { fontSize: 36, lineHeight: 40, paddingTop: Spacing.three },
   row: { flexDirection: 'row', gap: Spacing.two },
-  chip: { borderRadius: 999, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  slot: { width: '31%', borderRadius: Spacing.two, padding: Spacing.two, alignItems: 'center' },
+  slot: { width: '31%', borderWidth: 3, borderColor: Pop.ink, borderRadius: 16, padding: Spacing.two, alignItems: 'center' },
   sub: { fontSize: 24, lineHeight: 30, marginTop: Spacing.two },
-  mineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderRadius: Spacing.two, padding: Spacing.three, gap: Spacing.two },
+  mineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: Spacing.three, gap: Spacing.two, marginRight: 6, marginBottom: 6 },
 });

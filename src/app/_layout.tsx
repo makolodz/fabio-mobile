@@ -1,15 +1,20 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Redirect, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DefaultTheme, Redirect, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
 
+import { Pop } from '@/constants/theme';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { SessionProvider, useSession } from '@/session/session-context';
 
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
+
+const PopTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, primary: Pop.violet, background: Pop.bg, card: Pop.white, text: Pop.ink, border: Pop.ink, notification: Pop.pink },
+};
 
 function RootStack() {
   const { member, isLoading } = useSession();
@@ -37,11 +42,10 @@ function RootStack() {
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={PopTheme}>
           <AnimatedSplashOverlay />
           <RootStack />
         </ThemeProvider>

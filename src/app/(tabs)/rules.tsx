@@ -7,7 +7,7 @@ import { confirmRule, deleteRule, dictateRule, listRules } from '@/api/rules';
 import type { RefusalReason, RuleDraft } from '@/api/types';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Pop, PopStyles, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const REFUSALS: Record<RefusalReason, string> = {
@@ -53,7 +53,7 @@ export default function RulesScreen() {
           </ThemedText>
 
           <TextInput
-            style={[styles.input, { backgroundColor: theme.backgroundElement, color: theme.text }]}
+            style={[PopStyles.input, styles.input]}
             placeholder="Préviens-moi quand…"
             placeholderTextColor={theme.textSecondary}
             value={phrase}
@@ -61,37 +61,37 @@ export default function RulesScreen() {
             multiline
           />
           <Pressable
-            style={[styles.button, (!phrase.trim() || analyse.isPending) && { opacity: 0.45 }]}
+            style={[PopStyles.button, (!phrase.trim() || analyse.isPending) && { opacity: 0.45 }]}
             disabled={!phrase.trim() || analyse.isPending}
             onPress={() => { setDraft(null); analyse.mutate(phrase.trim()); }}>
-            {analyse.isPending ? <ActivityIndicator color="#fff" /> : <ThemedText style={styles.buttonText}>Analyser</ThemedText>}
+            {analyse.isPending ? <ActivityIndicator color={Pop.white} /> : <ThemedText style={PopStyles.buttonText}>Analyser</ThemedText>}
           </Pressable>
 
           {draft?.status === 'refused' && (
-            <ThemedView type="backgroundElement" style={styles.card}>
+            <ThemedView type="backgroundElement" style={[PopStyles.card, styles.card]}>
               <ThemedText type="smallBold">Règle refusée</ThemedText>
               <ThemedText>{REFUSALS[draft.reason]}</ThemedText>
             </ThemedView>
           )}
           {draft?.status === 'draft' && (
-            <ThemedView type="backgroundElement" style={styles.card}>
+            <ThemedView type="backgroundElement" style={[PopStyles.card, styles.card]}>
               <ThemedText type="smallBold">À relire avant d’activer</ThemedText>
               <ThemedText>{draft.description}</ThemedText>
               <View style={styles.row}>
-                <Pressable style={[styles.button, styles.flex, confirm.isPending && { opacity: 0.45 }]} disabled={confirm.isPending} onPress={() => confirm.mutate()}>
-                  <ThemedText style={styles.buttonText}>Activer</ThemedText>
+                <Pressable style={[PopStyles.button, styles.flex, confirm.isPending && { opacity: 0.45 }]} disabled={confirm.isPending} onPress={() => confirm.mutate()}>
+                  <ThemedText style={PopStyles.buttonText}>Activer</ThemedText>
                 </Pressable>
-                <Pressable style={[styles.button, styles.flex, { backgroundColor: theme.backgroundSelected }]} onPress={() => setDraft(null)}>
-                  <ThemedText>Annuler</ThemedText>
+                <Pressable style={[PopStyles.button, PopStyles.buttonSecondary, styles.flex]} onPress={() => setDraft(null)}>
+                  <ThemedText style={PopStyles.buttonSecondaryText}>Annuler</ThemedText>
                 </Pressable>
               </View>
             </ThemedView>
           )}
-          {error && <ThemedText type="small" style={styles.error}>{error}</ThemedText>}
+          {error && <ThemedText type="small" style={PopStyles.error}>{error}</ThemedText>}
 
           <ThemedText type="subtitle" style={styles.sub}>Mes règles</ThemedText>
           {rules.isError && (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={PopStyles.error}>
               {rules.error instanceof Error ? rules.error.message : 'Impossible de charger les règles.'}
             </ThemedText>
           )}
@@ -119,12 +119,9 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, width: '100%', maxWidth: MaxContentWidth },
   content: { paddingHorizontal: Spacing.three, gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
   title: { fontSize: 36, lineHeight: 40, paddingTop: Spacing.three },
-  input: { borderRadius: Spacing.two, padding: Spacing.three, fontSize: 16, minHeight: 80, textAlignVertical: 'top' },
-  button: { backgroundColor: '#2F6FDE', borderRadius: Spacing.two, padding: Spacing.three, alignItems: 'center' },
-  buttonText: { color: '#ffffff', fontWeight: '600' },
-  card: { borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.two },
+  input: { padding: Spacing.three, fontSize: 16, minHeight: 80, textAlignVertical: 'top' },
+  card: { padding: Spacing.three, gap: Spacing.two, marginRight: 6, marginBottom: 6 },
   row: { flexDirection: 'row', gap: Spacing.three },
   flex: { flex: 1 },
   sub: { fontSize: 24, lineHeight: 30 },
-  error: { color: '#D64545' },
 });

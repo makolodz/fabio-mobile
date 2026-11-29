@@ -1,17 +1,18 @@
 import { useState } from 'react';
+import { Image } from 'expo-image';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Pop, PopStyles, Shadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/session/session-context';
 
 export default function LoginScreen() {
   const { signIn } = useSession();
   const theme = useTheme();
-  const [email, setEmail] = useState('');
+    const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,13 +29,14 @@ export default function LoginScreen() {
     }
   }
 
-  const input = [styles.input, { backgroundColor: theme.backgroundElement, color: theme.text }];
+  const input = [PopStyles.input, styles.input];
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.form}>
-          <ThemedText type="title">Fabio</ThemedText>
+          <Image source={require('@/assets/images/fabi.png')} style={styles.logo} accessibilityLabel="Fabi, la mascotte de Fabio" />
+          <ThemedText type="title" style={styles.brand}>Fabio</ThemedText>
           <ThemedText themeColor="textSecondary">Connecte-toi pour voir et réserver les machines.</ThemedText>
           <TextInput
             style={input}
@@ -56,9 +58,9 @@ export default function LoginScreen() {
             onChangeText={setPassword}
             onSubmitEditing={submit}
           />
-          {error && <ThemedText style={styles.error}>{error}</ThemedText>}
-          <Pressable onPress={submit} disabled={busy} style={[styles.button, busy && { opacity: 0.6 }]}>
-            {busy ? <ActivityIndicator color="#fff" /> : <ThemedText style={styles.buttonText}>Se connecter</ThemedText>}
+          {error && <ThemedText style={PopStyles.error}>{error}</ThemedText>}
+          <Pressable onPress={submit} disabled={busy} style={[PopStyles.button, busy && { opacity: 0.6 }]}>
+            {busy ? <ActivityIndicator color={Pop.white} /> : <ThemedText style={PopStyles.buttonText}>Se connecter</ThemedText>}
           </Pressable>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -70,8 +72,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center' },
   safeArea: { flex: 1, width: '100%', maxWidth: MaxContentWidth, justifyContent: 'center', paddingHorizontal: Spacing.four },
   form: { gap: Spacing.three },
-  input: { borderRadius: Spacing.two, padding: Spacing.three, fontSize: 16 },
-  button: { backgroundColor: '#2F6FDE', borderRadius: Spacing.two, padding: Spacing.three, alignItems: 'center' },
-  buttonText: { color: '#ffffff', fontWeight: '600' },
-  error: { color: '#D64545' },
+  logo: { width: 112, height: 112, alignSelf: 'center', borderRadius: 28, borderWidth: 3, borderColor: Pop.ink, boxShadow: Shadow.card },
+  brand: { textAlign: 'center', color: Pop.violet },
+  input: { padding: Spacing.three, fontSize: 16 },
 });

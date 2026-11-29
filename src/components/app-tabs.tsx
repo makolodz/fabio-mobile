@@ -1,7 +1,7 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Colors, Pop } from '@/constants/theme';
 
 export default function AppTabs() {
   const scheme = useColorScheme();
@@ -9,9 +9,11 @@ export default function AppTabs() {
 
   return (
     <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
+      backgroundColor={Pop.white}
+      indicatorColor={Pop.soft}
+      iconColor={{ default: Pop.muted, selected: Pop.violet }}
+      tintColor={Pop.violet}
+      labelStyle={{ default: { color: Pop.muted, fontWeight: '700' }, selected: { color: Pop.violet, fontWeight: '900' } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Machines</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

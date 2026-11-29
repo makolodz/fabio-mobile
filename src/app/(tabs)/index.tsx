@@ -5,7 +5,7 @@ import { useLive } from '@/api/live-status';
 import { MachineCard } from '@/components/machine-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, PopStyles, Spacing } from '@/constants/theme';
 import { useMachines } from '@/hooks/use-machines';
 import { useSession } from '@/session/session-context';
 
@@ -26,18 +26,18 @@ export default function MachinesScreen() {
           </Pressable>
         </View>
         {!live && (
-          <ThemedText type="small" style={styles.warn}>
+          <ThemedText type="small" style={[PopStyles.notice, styles.warn]}>
             Connexion temps réel perdue : les états affichés peuvent être périmés. Reconnexion en cours…
           </ThemedText>
         )}
         {data?.some((m) => m.simulated) && (
-          <ThemedText type="small" style={styles.warn}>
+          <ThemedText type="small" style={[PopStyles.notice, styles.warn]}>
             Certaines valeurs viennent du simulateur et sont signalées comme telles.
           </ThemedText>
         )}
         {isLoading && <ActivityIndicator />}
         {isError && (
-          <ThemedView type="backgroundElement" style={styles.errorBox}>
+          <ThemedView type="backgroundElement" style={[PopStyles.card, styles.errorBox]}>
             <ThemedText type="smallBold">Impossible de charger les machines</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {error instanceof Error ? error.message : 'Erreur inconnue.'}
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, width: '100%', maxWidth: MaxContentWidth, paddingHorizontal: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 36, lineHeight: 40, paddingVertical: Spacing.three },
-  warn: { color: '#B97700', paddingBottom: Spacing.two },
-  errorBox: { borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.two, marginBottom: Spacing.three },
-  list: { gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
+  warn: { marginBottom: Spacing.two },
+  errorBox: { padding: Spacing.three, gap: Spacing.two, marginBottom: Spacing.three },
+  list: { gap: Spacing.four, paddingRight: 6, paddingBottom: BottomTabInset + Spacing.four },
 });

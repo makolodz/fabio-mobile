@@ -8,7 +8,7 @@ import { listReservations } from '@/api/reservations';
 import type { PrintJobStatus } from '@/api/types';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BorderWidth, BottomTabInset, MaxContentWidth, Pop, PopStyles, Spacing } from '@/constants/theme';
 import { useMachines } from '@/hooks/use-machines';
 import { pickJob, PRINT_JOBS_KEY, usePrintJobs } from '@/hooks/use-print-job';
 import { ensureNotificationPermission } from '@/notifications/local';
@@ -89,14 +89,14 @@ export default function PrintScreen() {
           <ThemedText type="title" style={styles.title}>Impression</ThemedText>
           {(machines.isLoading || jobs.isLoading) && <ActivityIndicator />}
           {loadError && (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={PopStyles.error}>
               {loadError instanceof Error ? loadError.message : 'Impossible de lire l’impression.'}
             </ThemedText>
           )}
           {machines.data && !printer && <ThemedText themeColor="textSecondary">Aucune imprimante 3D enregistrée.</ThemedText>}
           {jobs.data && printer && !job && <ThemedText themeColor="textSecondary">Aucune impression.</ThemedText>}
           {job && (
-            <ThemedView type="backgroundElement" style={styles.card}>
+            <ThemedView type="backgroundElement" style={[PopStyles.card, styles.card]}>
               <ThemedText type="subtitle" style={styles.status}>{STATUS_LABEL[job.status]}</ThemedText>
               {job.status === 'queued' && (
                 <ThemedText type="small" themeColor="textSecondary">
@@ -115,7 +115,9 @@ export default function PrintScreen() {
                 <ThemedText type="small" themeColor="textSecondary">Avancement non disponible.</ThemedText>
               )}
               {job.simulated && (
-                <ThemedText type="small" style={styles.sim}>Avancement simulé (pas la vraie imprimante)</ThemedText>
+                <View style={styles.sim}>
+                  <ThemedText type="smallBold" style={styles.simText}>SIMULÉ · avancement simulé, pas la vraie imprimante</ThemedText>
+                </View>
               )}
               {job.status === 'queued' && (
                 <Pressable onPress={() => cancel.mutate(job.id)} disabled={cancel.isPending}>
@@ -132,11 +134,11 @@ export default function PrintScreen() {
               <Pressable
                 onPress={confirmStart}
                 disabled={!canAsk || start.isPending}
-                style={[styles.button, (!canAsk || start.isPending) && { opacity: 0.45 }]}>
-                <ThemedText style={styles.buttonText}>Lancer à distance</ThemedText>
+                style={[PopStyles.button, (!canAsk || start.isPending) && { opacity: 0.45 }]}>
+                <ThemedText style={PopStyles.buttonText}>Lancer à distance</ThemedText>
               </Pressable>
               {why && <ThemedText type="small" themeColor="textSecondary">{why}</ThemedText>}
-              {error && <ThemedText type="small" style={styles.error}>{error}</ThemedText>}
+              {error && <ThemedText type="small" style={PopStyles.error}>{error}</ThemedText>}
               <ThemedText type="small" themeColor="textSecondary">
                 L&apos;appli envoie une demande ; le serveur vérifie et peut la refuser.
               </ThemedText>
@@ -153,13 +155,11 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, width: '100%', maxWidth: MaxContentWidth },
   content: { paddingHorizontal: Spacing.three, gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
   title: { fontSize: 36, lineHeight: 40, paddingTop: Spacing.three },
-  card: { borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.two },
+  card: { padding: Spacing.three, gap: Spacing.two, marginRight: 6, marginBottom: 6 },
   status: { fontSize: 24, lineHeight: 30 },
-  track: { height: 12, borderRadius: 6, backgroundColor: '#8A8F9833', overflow: 'hidden' },
-  fill: { height: 12, backgroundColor: '#2F6FDE' },
-  launch: { gap: Spacing.two },
-  button: { backgroundColor: '#2F6FDE', borderRadius: Spacing.two, padding: Spacing.three, alignItems: 'center' },
-  buttonText: { color: '#ffffff', fontWeight: '600' },
-  error: { color: '#D64545' },
-  sim: { color: '#B97700' },
+  track: { height: 20, borderRadius: 999, borderWidth: BorderWidth, borderColor: Pop.ink, backgroundColor: Pop.soft, overflow: 'hidden' },
+  fill: { height: '100%', backgroundColor: Pop.green },
+  launch: { gap: Spacing.two, paddingRight: 6, paddingBottom: 6 },
+  sim: { alignSelf: 'flex-start', backgroundColor: Pop.violet, borderWidth: 2, borderColor: Pop.ink, borderRadius: 12, borderStyle: 'dashed', paddingHorizontal: Spacing.two },
+  simText: { color: Pop.white, fontWeight: '900' },
 });
