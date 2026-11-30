@@ -2,12 +2,14 @@
   "expo": {
     "name": "Fabio",
     "slug": "fabio",
+    "owner": "maxiko",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "fabio",
     "userInterfaceStyle": "light",
     "android": {
+      "package": "com.maxiko.fabio",
       "adaptiveIcon": {
         "backgroundColor": "#6741D9",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -30,11 +32,22 @@
           "imageWidth": 160
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4214046d-df6c-4980-8c4e-8021f3d5d516"
+      }
     }
   }
 }
