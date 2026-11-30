@@ -1,6 +1,6 @@
 # Fabio — appli mobile (makers)
 
-Appli Expo des makers : machines en direct, réservation, suivi d'impression, lancer à distance (imprimante 3D), règles dictées. Elle parle uniquement à l'API du back-office (`../backoffice`) ; aucune clé Claude ni secret ici, et elle ne commande jamais le matériel directement.
+Appli Expo des makers : machines en direct, réservation, règles dictées, notifications. Elle parle uniquement à l'API du back-office (`../backoffice`) ; aucune clé Claude ni secret ici, et elle ne commande jamais le matériel directement.
 
 ## Brancher l'appli sur le back-office
 

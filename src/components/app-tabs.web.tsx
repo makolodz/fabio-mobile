@@ -6,7 +6,7 @@ import {
   TabTriggerSlotProps,
   TabListProps,
 } from 'expo-router/ui';
-import { Pressable, View, StyleSheet } from 'react-native';
+import { Pressable, View, StyleSheet, type PressableProps } from 'react-native';
 
 import { BorderWidth, MaxContentWidth, Pop, Radius, Shadow, Spacing } from '@/constants/theme';
 
@@ -26,9 +26,6 @@ export default function AppTabs() {
           <TabTrigger name="reservations" href="/reservations" asChild>
             <TabButton>Réserver</TabButton>
           </TabTrigger>
-          <TabTrigger name="print" href="/print" asChild>
-            <TabButton>Impression</TabButton>
-          </TabTrigger>
           <TabTrigger name="rules" href="/rules" asChild>
             <TabButton>Règles</TabButton>
           </TabTrigger>
@@ -40,7 +37,7 @@ export default function AppTabs() {
 
 export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
+    <Pressable {...(props as PressableProps)} style={({ pressed }) => pressed && styles.pressed}>
       <ThemedView
         style={[styles.tabButtonView, { backgroundColor: isFocused ? Pop.violet : Pop.white }]}>
         <ThemedText type="smallBold" style={{ color: isFocused ? Pop.white : Pop.ink }}>

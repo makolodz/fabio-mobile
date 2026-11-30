@@ -17,6 +17,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Machines</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
+          sf="house.fill"
           src={require('@/assets/images/tabIcons/home.png')}
           renderingMode="template"
         />
@@ -25,14 +26,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="reservations">
         <NativeTabs.Trigger.Label>Réserver</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="print">
-        <NativeTabs.Trigger.Label>Impression</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
+          sf="calendar"
           src={require('@/assets/images/tabIcons/explore.png')}
           renderingMode="template"
         />
@@ -41,6 +35,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="rules">
         <NativeTabs.Trigger.Label>Règles</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
+          sf="bell.fill"
           src={require('@/assets/images/tabIcons/explore.png')}
           renderingMode="template"
         />

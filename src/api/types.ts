@@ -10,14 +10,13 @@ export type Member = {
   role: Role;
 };
 
-export type MachineKind = 'printer3d' | 'laser' | 'cnc' | 'autre';
+export type MachineKind = 'printer3d' | 'laser' | 'autre';
 export type MachineState = 'free' | 'running' | 'fault' | 'unknown';
 
 export type Machine = {
   id: string;
   name: string;
   kind: MachineKind;
-  remoteStartAllowed: boolean;
   /** « unknown » est décidé par le serveur (plus de mesure récente). */
   state: MachineState;
   powerW: number | null;
@@ -35,21 +34,6 @@ export type Reservation = {
   mine: boolean;
   /** Renseigné seulement pour les réservations du membre (ou si fabmanager). */
   memberName: string | null;
-};
-
-export type PrintJobStatus = 'queued' | 'printing' | 'finished' | 'failed' | 'cancelled';
-
-export type PrintJob = {
-  id: string;
-  machineId: string;
-  memberId: string;
-  reservationId: string | null;
-  status: PrintJobStatus;
-  progressPct: number | null;
-  /** Vrai si l'avancement est simulé : à signaler à l'écran. */
-  simulated: boolean;
-  startedAt: string | null;
-  endedAt: string | null;
 };
 
 // Règles dictées (S4) : schéma de docs/ia.md. L'action est toujours une notification.

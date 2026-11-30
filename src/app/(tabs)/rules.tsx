@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Pop, PopStyles, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { ensureNotificationPermission } from '@/notifications/local';
 
 const REFUSALS: Record<RefusalReason, string> = {
   action_not_allowed: 'Une règle ne peut que te notifier : elle ne peut pas allumer, éteindre ou lancer une machine.',
@@ -23,6 +24,11 @@ export default function RulesScreen() {
   const [phrase, setPhrase] = useState('');
   const [draft, setDraft] = useState<RuleDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Une règle ne fait que notifier : on demande l'autorisation ici.
+  useEffect(() => {
+    ensureNotificationPermission();
+  }, []);
 
   const rules = useQuery({ queryKey: ['rules'], queryFn: listRules });
   const activeRules = (rules.data ?? []).filter((r) => r.status === 'active');

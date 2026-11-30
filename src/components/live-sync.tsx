@@ -16,7 +16,7 @@ type MachineStateEvent = {
 
 /**
  * Une seule connexion temps réel pour toute l'appli (montée quand on est connecté) :
- * flux SSE GET /api/stream. Événements utilisés : machine_state, reservation_changed, print_job.
+ * flux SSE GET /api/stream. Événements utilisés : machine_state, reservation_changed.
  */
 export function LiveSync() {
   const qc = useQueryClient();
@@ -28,7 +28,6 @@ export function LiveSync() {
         // Après une coupure on a pu manquer des événements : on recharge l'état complet.
         qc.invalidateQueries({ queryKey: MACHINES_KEY });
         qc.invalidateQueries({ queryKey: ['reservations'] });
-        qc.invalidateQueries({ queryKey: ['print-jobs'] });
       },
       onClose: () => setLive(false),
       onEvent: ({ event, data: raw }) => {
@@ -47,9 +46,6 @@ export function LiveSync() {
           );
         } else if (event === 'reservation_changed') {
           qc.invalidateQueries({ queryKey: ['reservations'] });
-        } else if (event === 'print_job') {
-          // L'événement est partiel : on recharge la liste complète.
-          qc.invalidateQueries({ queryKey: ['print-jobs'] });
         }
       },
     });
