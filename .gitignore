@@ -44,3 +44,8 @@ example
 
 # local env (copier .env.example)
 .env
+
+# secrets locaux (ne jamais committer la clé de compte de service Firebase)
+.env
+*firebase-adminsdk*.json
+*service-account*.json
