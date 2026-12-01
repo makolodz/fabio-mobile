@@ -1,10 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { setLive } from '@/api/live-status';
+import { listRules, NOTIFICATIONS_KEY, RULES_KEY } from '@/api/rules';
+import { notifyNow, syncBookingReminders, syncReminders } from '@/notifications/local';
 import { connectSse } from '@/api/sse';
 import type { Machine } from '@/api/types';
-import { MACHINES_KEY } from '@/hooks/use-machines';
+import { MACHINES_KEY, useMachines, useReservations } from '@/hooks/use-machines';
 
 type MachineStateEvent = {
   machineId: string;
@@ -16,7 +18,7 @@ type MachineStateEvent = {
 
 /**
  * Une seule connexion temps réel pour toute l'appli (montée quand on est connecté) :
- * flux SSE GET /api/stream. Événements utilisés : machine_state, reservation_changed.
+ * flux SSE GET /api/stream. Événements utilisés : machine_state, reservation_changed, notification.
  */
 export function LiveSync() {
   const qc = useQueryClient();
@@ -46,6 +48,11 @@ export function LiveSync() {
           );
         } else if (event === 'reservation_changed') {
           qc.invalidateQueries({ queryKey: ['reservations'] });
+        } else if (event === 'notification') {
+          // Une de mes règles s'est déclenchée (le serveur n'envoie que les miennes).
+          const n = payload as { body: string };
+          notifyNow('Fabio', n.body);
+          qc.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
         }
       },
     });
@@ -54,6 +61,21 @@ export function LiveSync() {
       setLive(true);
     };
   }, [qc]);
+
+  // Les rappels datés sont programmés dans le téléphone : on les aligne sur les règles du serveur.
+  const rules = useQuery({ queryKey: RULES_KEY, queryFn: listRules });
+  useEffect(() => {
+    if (rules.data) syncReminders(rules.data).catch(() => {});
+  }, [rules.data]);
+
+  // Rappel automatique 15 min avant chacune de mes réservations.
+  const reservations = useReservations();
+  const machines = useMachines();
+  useEffect(() => {
+    if (!reservations.data || !machines.data) return;
+    const name = (id: string) => machines.data.find((m) => m.id === id)?.name ?? 'Ta machine';
+    syncBookingReminders(reservations.data.filter((r) => r.mine), name).catch(() => {});
+  }, [reservations.data, machines.data]);
 
   return null;
 }

@@ -1,56 +1,139 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLive } from '@/api/live-status';
-import { MachineCard } from '@/components/machine-card';
+import { listRules, notifyWhenFree, RULES_KEY } from '@/api/rules';
+import type { MachineState } from '@/api/types';
+import { MachineCard, STATE_STYLE } from '@/components/machine-card';
+import { Banner, EmptyState, PopButton, ScreenHeader } from '@/components/pop';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, PopStyles, Spacing } from '@/constants/theme';
-import { useMachines } from '@/hooks/use-machines';
+import { BorderWidth, BottomTabInset, MaxContentWidth, Pop, PopStyles, Radius, Spacing } from '@/constants/theme';
+import { useMachines, useReservations } from '@/hooks/use-machines';
 import { useSession } from '@/session/session-context';
+
+const ORDER: MachineState[] = ['free', 'running', 'fault', 'unknown'];
+const COUNT_LABEL: Record<MachineState, [string, string]> = {
+  free: ['libre', 'libres'],
+  running: ['en marche', 'en marche'],
+  fault: ['en panne', 'en panne'],
+  unknown: ['inconnue', 'inconnues'],
+};
+
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function fmtWhen(startIso: string, endIso: string, now: number) {
+  const s = new Date(startIso);
+  const today = new Date(now).toDateString() === s.toDateString();
+  const tomorrow = new Date(now + 86_400_000).toDateString() === s.toDateString();
+  const day = today ? 'Aujourd’hui' : tomorrow ? 'Demain' : s.toLocaleDateString('fr-FR', { weekday: 'long' });
+  return `${day} · ${hhmm(startIso)}–${hhmm(endIso)}`;
+}
 
 export default function MachinesScreen() {
   const live = useLive();
-  const { signOut } = useSession();
+  const { member, signOut } = useSession();
   const { data, isLoading, isError, error, refetch, isRefetching } = useMachines();
+  const firstName = member?.displayName.split(' ')[0];
+
+  const counts = ORDER.map((s) => ({ state: s, n: data?.filter((m) => m.state === s).length ?? 0 })).filter((c) => c.n > 0);
+
+  const qc = useQueryClient();
+  const reservations = useReservations();
+  const rules = useQuery({ queryKey: RULES_KEY, queryFn: listRules });
+  // Heure de référence, remise à jour quand les réservations sont rechargées.
+  const [openedAt] = useState(Date.now);
+  const now = Math.max(openedAt, reservations.dataUpdatedAt);
+
+  const upcoming = (reservations.data ?? [])
+    .filter((r) => Date.parse(r.endsAt) > now)
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const myNext = upcoming.find((r) => r.mine);
+  const nextFor = (id: string) => upcoming.find((r) => r.machineId === id);
+  const watched = new Set(
+    (rules.data ?? []).flatMap((r) =>
+      r.status === 'active' && r.rule.trigger.type === 'machine_becomes_free' ? [r.rule.trigger.machine_id] : [],
+    ),
+  );
+  const watch = useMutation({
+    mutationFn: notifyWhenFree,
+    onSuccess: () => qc.invalidateQueries({ queryKey: RULES_KEY }),
+  });
+  const machineName = (id: string) => data?.find((m) => m.id === id)?.name ?? 'Machine';
+
+  const header = (
+    <View style={styles.headerBlock}>
+      <ScreenHeader
+        eyebrow={live ? '● En direct' : 'Hors ligne'}
+        eyebrowColor={live ? Pop.green : Pop.grey}
+        title={firstName ? `Salut ${firstName} !` : 'Machines'}
+        subtitle="L’état vient des capteurs de l’atelier, pas de ce que les gens déclarent."
+        right={<PopButton label="Déconnexion" variant="ghost" small onPress={signOut} />}
+      />
+      {counts.length > 0 && (
+        <View style={styles.summary}>
+          {counts.map(({ state, n }) => (
+            <View key={state} style={[styles.stat, { backgroundColor: STATE_STYLE[state].color }]}>
+              <ThemedText style={styles.statN}>{n}</ThemedText>
+              <ThemedText type="smallBold" style={styles.statLabel}>
+                {COUNT_LABEL[state][n > 1 ? 1 : 0]}
+              </ThemedText>
+            </View>
+          ))}
+        </View>
+      )}
+      {myNext && (
+        <Pressable onPress={() => router.navigate('/reservations')} style={[PopStyles.card, styles.next]}>
+          <View style={styles.nextDate}>
+            <ThemedText style={styles.nextDay}>{new Date(myNext.startsAt).getDate()}</ThemedText>
+            <ThemedText type="smallBold" style={styles.nextMonth}>
+              {new Date(myNext.startsAt).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}
+            </ThemedText>
+          </View>
+          <View style={{ flex: 1 }}>
+            <ThemedText type="small" style={{ color: Pop.soft }}>
+              {Date.parse(myNext.startsAt) <= now ? 'Ta réservation en cours' : 'Ta prochaine réservation'}
+            </ThemedText>
+            <ThemedText style={styles.nextName}>{machineName(myNext.machineId)}</ThemedText>
+            <ThemedText type="smallBold" style={{ color: Pop.white }}>
+              {fmtWhen(myNext.startsAt, myNext.endsAt, now)}
+            </ThemedText>
+          </View>
+        </Pressable>
+      )}
+      {watch.isError && <Banner tone="error" text={watch.error instanceof Error ? watch.error.message : 'Impossible de créer la règle.'} />}
+      {!live && <Banner text="Connexion temps réel perdue : les états peuvent être périmés. Reconnexion en cours…" />}
+      {isLoading && <ActivityIndicator color={Pop.violet} />}
+      {isError && (
+        <View style={{ gap: Spacing.two }}>
+          <Banner tone="error" text={`Impossible de charger les machines. ${error instanceof Error ? error.message : ''}`} />
+          <PopButton label="Réessayer" variant="secondary" small style={{ alignSelf: 'flex-start' }} onPress={() => refetch()} />
+        </View>
+      )}
+    </View>
+  );
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <View style={styles.header}>
-          <ThemedText type="title" style={styles.title}>
-            Machines
-          </ThemedText>
-          <Pressable onPress={signOut} hitSlop={8}>
-            <ThemedText type="link">Se déconnecter</ThemedText>
-          </Pressable>
-        </View>
-        {!live && (
-          <ThemedText type="small" style={[PopStyles.notice, styles.warn]}>
-            Connexion temps réel perdue : les états affichés peuvent être périmés. Reconnexion en cours…
-          </ThemedText>
-        )}
-        {data?.some((m) => m.simulated) && (
-          <ThemedText type="small" style={[PopStyles.notice, styles.warn]}>
-            Certaines valeurs viennent du simulateur et sont signalées comme telles.
-          </ThemedText>
-        )}
-        {isLoading && <ActivityIndicator />}
-        {isError && (
-          <ThemedView type="backgroundElement" style={[PopStyles.card, styles.errorBox]}>
-            <ThemedText type="smallBold">Impossible de charger les machines</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {error instanceof Error ? error.message : 'Erreur inconnue.'}
-            </ThemedText>
-            <Pressable onPress={() => refetch()}>
-              <ThemedText type="link">Réessayer</ThemedText>
-            </Pressable>
-          </ThemedView>
-        )}
         <FlatList
           data={data}
           keyExtractor={(m) => m.id}
-          renderItem={({ item }) => <MachineCard machine={item} />}
+          renderItem={({ item }) => (
+            <MachineCard
+              machine={item}
+              next={nextFor(item.id)}
+              now={now}
+              watching={watched.has(item.id)}
+              watchBusy={watch.isPending && watch.variables === item.id}
+              onWatch={() => watch.mutate(item.id)}
+            />
+          )}
+          extraData={[now, watched.size, reservations.dataUpdatedAt, watch.isPending]}
+          ListHeaderComponent={header}
+          ListEmptyComponent={!isLoading && !isError ? <EmptyState title="Aucune machine déclarée" hint="Le fabmanager les ajoute dans le back-office." /> : undefined}
           contentContainerStyle={styles.list}
           onRefresh={refetch}
           refreshing={isRefetching}
@@ -62,10 +145,34 @@ export default function MachinesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center' },
-  safeArea: { flex: 1, width: '100%', maxWidth: MaxContentWidth, paddingHorizontal: Spacing.three },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 36, lineHeight: 40, paddingVertical: Spacing.three },
-  warn: { marginBottom: Spacing.two },
-  errorBox: { padding: Spacing.three, gap: Spacing.two, marginBottom: Spacing.three },
-  list: { gap: Spacing.four, paddingRight: 6, paddingBottom: BottomTabInset + Spacing.four },
+  safeArea: { flex: 1, width: '100%', maxWidth: MaxContentWidth },
+  headerBlock: { gap: Spacing.three, marginBottom: Spacing.one },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  stat: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: Spacing.one + 2,
+    borderWidth: 2,
+    borderColor: Pop.ink,
+    borderRadius: 999,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 4,
+  },
+  statN: { fontSize: 20, lineHeight: 26, fontWeight: '900', color: Pop.ink },
+  statLabel: { color: Pop.ink },
+  next: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, backgroundColor: Pop.violet, marginRight: 6 },
+  nextDate: {
+    width: 58,
+    alignItems: 'center',
+    backgroundColor: Pop.yellow,
+    borderWidth: BorderWidth,
+    borderColor: Pop.ink,
+    borderRadius: Radius.small,
+    paddingVertical: 4,
+    transform: [{ rotate: '-3deg' }],
+  },
+  nextDay: { fontWeight: '900', fontSize: 24, lineHeight: 28, color: Pop.ink },
+  nextMonth: { color: Pop.ink, textTransform: 'uppercase', fontSize: 11, lineHeight: 14 },
+  nextName: { fontWeight: '900', fontSize: 19, lineHeight: 24, color: Pop.white },
+  list: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: BottomTabInset + Spacing.five },
 });

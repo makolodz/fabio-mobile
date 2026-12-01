@@ -1,12 +1,7 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
-
-import { Colors, Pop } from '@/constants/theme';
+import { Pop } from '@/constants/theme';
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-
   return (
     <NativeTabs
       backgroundColor={Pop.white}
@@ -18,7 +13,7 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>Machines</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf="house.fill"
-          src={require('@/assets/images/tabIcons/home.png')}
+          src={require('@/assets/images/tabIcons/machines.png')}
           renderingMode="template"
         />
       </NativeTabs.Trigger>
@@ -27,7 +22,7 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>Réserver</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf="calendar"
-          src={require('@/assets/images/tabIcons/explore.png')}
+          src={require('@/assets/images/tabIcons/calendar.png')}
           renderingMode="template"
         />
       </NativeTabs.Trigger>
@@ -36,7 +31,7 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>Règles</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf="bell.fill"
-          src={require('@/assets/images/tabIcons/explore.png')}
+          src={require('@/assets/images/tabIcons/bell.png')}
           renderingMode="template"
         />
       </NativeTabs.Trigger>

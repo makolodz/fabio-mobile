@@ -1,33 +1,33 @@
-import {
-  Tabs,
-  TabList,
-  TabTrigger,
-  TabSlot,
-  TabTriggerSlotProps,
-  TabListProps,
-} from 'expo-router/ui';
+import { Image } from 'expo-image';
+import { Tabs, TabList, TabTrigger, TabSlot, TabTriggerSlotProps, TabListProps } from 'expo-router/ui';
 import { Pressable, View, StyleSheet, type PressableProps } from 'react-native';
 
 import { BorderWidth, MaxContentWidth, Pop, Radius, Shadow, Spacing } from '@/constants/theme';
 
 import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+
+// Version web : même barre en bas que sur le téléphone (onglets natifs).
+const ICONS = {
+  home: require('@/assets/images/tabIcons/machines.png'),
+  reservations: require('@/assets/images/tabIcons/calendar.png'),
+  rules: require('@/assets/images/tabIcons/bell.png'),
+};
 
 export default function AppTabs() {
   return (
     <Tabs>
-      {/* La barre est flottante : on réserve sa hauteur pour ne pas masquer les titres. */}
-      <TabSlot style={{ height: '100%', paddingTop: 72 }} />
+      {/* La barre est flottante en bas : on réserve sa hauteur pour ne pas masquer le contenu. */}
+      <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="home" href="/" asChild>
-            <TabButton>Machines</TabButton>
+            <TabButton icon={ICONS.home}>Machines</TabButton>
           </TabTrigger>
           <TabTrigger name="reservations" href="/reservations" asChild>
-            <TabButton>Réserver</TabButton>
+            <TabButton icon={ICONS.reservations}>Réserver</TabButton>
           </TabTrigger>
           <TabTrigger name="rules" href="/rules" asChild>
-            <TabButton>Règles</TabButton>
+            <TabButton icon={ICONS.rules}>Règles</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -35,15 +35,16 @@ export default function AppTabs() {
   );
 }
 
-export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+export function TabButton({ children, isFocused, icon, ...props }: TabTriggerSlotProps & { icon: number }) {
+  const color = isFocused ? Pop.violet : Pop.muted;
   return (
-    <Pressable {...(props as PressableProps)} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        style={[styles.tabButtonView, { backgroundColor: isFocused ? Pop.violet : Pop.white }]}>
-        <ThemedText type="smallBold" style={{ color: isFocused ? Pop.white : Pop.ink }}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+    <Pressable {...(props as PressableProps)} style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
+      <View style={[styles.iconPill, isFocused && styles.iconPillOn]}>
+        <Image source={icon} style={styles.icon} tintColor={color} />
+      </View>
+      <ThemedText type="smallBold" style={{ color, fontWeight: isFocused ? '900' : '700' }}>
+        {children}
+      </ThemedText>
     </Pressable>
   );
 }
@@ -51,14 +52,7 @@ export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps
 export function CustomTabList(props: TabListProps) {
   return (
     <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Fabio
-        </ThemedText>
-
-        {props.children}
-
-      </ThemedView>
+      <View style={styles.innerContainer}>{props.children}</View>
     </View>
   );
 }
@@ -66,39 +60,26 @@ export function CustomTabList(props: TabListProps) {
 const styles = StyleSheet.create({
   tabListContainer: {
     position: 'absolute',
+    bottom: 0,
     width: '100%',
     padding: Spacing.three,
-    justifyContent: 'center',
     alignItems: 'center',
-    flexDirection: 'row',
   },
   innerContainer: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    borderRadius: Radius.pill,
+    backgroundColor: Pop.white,
+    borderRadius: Radius.card,
     borderWidth: BorderWidth,
     borderColor: Pop.ink,
     boxShadow: Shadow.small,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
-    maxWidth: MaxContentWidth,
   },
-  brandText: {
-    marginRight: 'auto',
-    color: Pop.violet,
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.pill,
-    borderWidth: 2,
-    borderColor: Pop.ink,
-  },
+  tab: { alignItems: 'center', gap: 2, flex: 1 },
+  iconPill: { paddingHorizontal: Spacing.three, paddingVertical: 4, borderRadius: Radius.pill },
+  iconPillOn: { backgroundColor: Pop.soft },
+  icon: { width: 24, height: 24 },
+  pressed: { opacity: 0.7 },
 });

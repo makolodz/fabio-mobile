@@ -37,15 +37,25 @@ export type Reservation = {
 };
 
 // Règles dictées (S4) : schéma de docs/ia.md. L'action est toujours une notification.
-export type RuleTriggerType =
-  | 'machine_becomes_free'
-  | 'print_finished'
-  | 'air_above_threshold'
-  | 'machine_running_unattended';
+export type MachineTriggerType = 'machine_becomes_free' | 'air_above_threshold' | 'machine_running_unattended';
+export type RuleTriggerType = MachineTriggerType | 'reminder_at';
+
+export type RuleTrigger =
+  | { type: MachineTriggerType; machine_id: string; value?: number; unit?: 'ug_m3' | 'voc_index' | 'celsius' }
+  /** Rappel daté : programmé sur le téléphone, il sonne même appli fermée. */
+  | { type: 'reminder_at'; at: string };
 
 export type Rule = {
-  trigger: { type: RuleTriggerType; machine_id: string; value?: number; unit?: 'ug_m3' | 'voc_index' | 'celsius' };
+  trigger: RuleTrigger;
   action: { type: 'notify'; message: string };
+};
+
+/** Notification envoyée par le serveur quand une règle s'est déclenchée. */
+export type RuleNotification = {
+  id: string;
+  ruleId: string | null;
+  body: string;
+  sentAt: string;
 };
 
 export type RefusalReason = 'action_not_allowed' | 'unknown_machine' | 'ambiguous' | 'out_of_scope';
