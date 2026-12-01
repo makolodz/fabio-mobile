@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useLive } from '@/api/live-status';
+import { useCommandFailed, useLive } from '@/api/live-status';
+import { setPlug } from '@/api/machines';
 import { listRules, notifyWhenFree, RULES_KEY } from '@/api/rules';
-import type { MachineState } from '@/api/types';
+import type { Machine, MachineState } from '@/api/types';
 import { groupMachines, isGroup } from '@/api/machine-groups';
 import { GroupCard } from '@/components/group-card';
 import { MachineCard, STATE_STYLE } from '@/components/machine-card';
@@ -64,6 +65,23 @@ export default function MachinesScreen() {
     onSuccess: () => qc.invalidateQueries({ queryKey: RULES_KEY }),
   });
   const machineName = (id: string) => data?.find((m) => m.id === id)?.name ?? 'Machine';
+
+  // Prises (fabmanager) : ordre en cours jusqu'à ce que la prise rapporte l'état demandé.
+  const isManager = member?.role === 'fabmanager';
+  const failed = useCommandFailed();
+  const [plugOrders, setPlugOrders] = useState<Record<string, { on: boolean; failN: number }>>({});
+  const plugPending = (m: Machine): boolean | null => {
+    const o = plugOrders[m.id];
+    if (!o || m.plugOn === o.on) return null;
+    if (failed.machineId === m.id && failed.n > o.failN) return null; // le terminal a refusé
+    return o.on;
+  };
+  const plugCmd = useMutation({
+    mutationFn: ({ id, on }: { id: string; on: boolean }) => setPlug(id, on),
+    onMutate: ({ id, on }) => setPlugOrders((p) => ({ ...p, [id]: { on, failN: failed.n } })),
+    onError: (_e, { id }) => setPlugOrders((p) => Object.fromEntries(Object.entries(p).filter(([k]) => k !== id))),
+  });
+  const plugFailed = data?.find((m) => m.id === failed.machineId && plugOrders[m.id] && failed.n > plugOrders[m.id].failN);
   const groups = groupMachines(data ?? []);
 
   const header = (
@@ -106,6 +124,8 @@ export default function MachinesScreen() {
           </View>
         </Pressable>
       )}
+      {plugCmd.isError && <Banner tone="error" text={plugCmd.error instanceof Error ? plugCmd.error.message : 'Commande refusée.'} />}
+      {plugFailed && <Banner tone="error" text={`Le terminal n’a pas pu commander la prise de ${plugFailed.name}.`} />}
       {watch.isError && <Banner tone="error" text={watch.error instanceof Error ? watch.error.message : 'Impossible de créer la règle.'} />}
       {!live && <Banner text="Connexion temps réel perdue : les états peuvent être périmés. Reconnexion en cours…" />}
       {isLoading && <ActivityIndicator color={Pop.violet} />}
@@ -138,10 +158,11 @@ export default function MachinesScreen() {
                 watching={watched.has(m.id)}
                 watchBusy={watch.isPending && watch.variables === m.id}
                 onWatch={() => watch.mutate(m.id)}
+                plug={isManager ? { pending: plugPending(m), onToggle: (on) => plugCmd.mutate({ id: m.id, on }) } : undefined}
               />
             );
           }}
-          extraData={[now, watched.size, reservations.dataUpdatedAt, watch.isPending]}
+          extraData={[now, watched.size, reservations.dataUpdatedAt, watch.isPending, plugOrders, failed.n]}
           ListHeaderComponent={header}
           ListEmptyComponent={!isLoading && !isError ? <EmptyState title="Aucune machine déclarée" hint="Le fabmanager les ajoute dans le back-office." /> : undefined}
           contentContainerStyle={styles.list}

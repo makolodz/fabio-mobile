@@ -33,6 +33,7 @@ function RootStack() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!!member}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="machine/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!member}>
         <Stack.Screen name="login" />

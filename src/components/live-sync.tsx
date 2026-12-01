@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { setLive } from '@/api/live-status';
+import { setCommandFailed, setLive } from '@/api/live-status';
+import { registerForPush } from '@/notifications/push';
 import { listRules, NOTIFICATIONS_KEY, RULES_KEY } from '@/api/rules';
 import { notifyNow, syncBookingReminders, syncReminders } from '@/notifications/local';
 import { connectSse } from '@/api/sse';
@@ -12,6 +13,7 @@ type MachineStateEvent = {
   machineId: string;
   state: Machine['state'];
   powerW: number | null;
+  plugOn: boolean | null;
   simulated: boolean;
   at: string;
 };
@@ -43,11 +45,14 @@ export function LiveSync() {
           const e = payload as MachineStateEvent;
           qc.setQueryData<Machine[]>(MACHINES_KEY, (old) =>
             old?.map((m) =>
-              m.id === e.machineId ? { ...m, state: e.state, powerW: e.powerW, stateAt: e.at, simulated: e.simulated } : m,
+              m.id === e.machineId ? { ...m, state: e.state, powerW: e.powerW, stateAt: e.at, simulated: e.simulated, plugOn: e.plugOn } : m,
             ),
           );
         } else if (event === 'reservation_changed') {
           qc.invalidateQueries({ queryKey: ['reservations'] });
+        } else if (event === 'command_changed') {
+          const c = payload as { machineId: string | null; status: string };
+          if (c.status === 'failed') setCommandFailed(c.machineId);
         } else if (event === 'notification') {
           // Une de mes règles s'est déclenchée (le serveur n'envoie que les miennes).
           const n = payload as { body: string };
@@ -61,6 +66,11 @@ export function LiveSync() {
       setLive(true);
     };
   }, [qc]);
+
+  // Push Expo : le téléphone donne son jeton au serveur à l'ouverture de session.
+  useEffect(() => {
+    registerForPush().catch(() => {});
+  }, []);
 
   // Les rappels datés sont programmés dans le téléphone : on les aligne sur les règles du serveur.
   const rules = useQuery({ queryKey: RULES_KEY, queryFn: listRules });

@@ -19,6 +19,10 @@ export type Machine = {
   kind: MachineKind;
   /** Modèle partagé par des machines identiques (null = machine seule). */
   model: string | null;
+  /** Une prise connectée pilotable est associée. */
+  hasPlug: boolean;
+  /** État réel du relais (null = inconnu). */
+  plugOn: boolean | null;
   /** « unknown » est décidé par le serveur (plus de mesure récente). */
   state: MachineState;
   powerW: number | null;

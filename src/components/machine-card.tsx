@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import type { Machine, MachineKind, MachineState, Reservation } from '@/api/types';
@@ -43,6 +44,7 @@ export function MachineCard({
   watching,
   onWatch,
   watchBusy,
+  plug,
 }: {
   machine: Machine;
   /** Réservation en cours ou prochaine réservation de cette machine. */
@@ -52,6 +54,8 @@ export function MachineCard({
   watching: boolean;
   onWatch: () => void;
   watchBusy?: boolean;
+  /** Commande de la prise : présente seulement pour le fabmanager. */
+  plug?: { pending: boolean | null; onToggle: (on: boolean) => void };
 }) {
   const s = STATE_STYLE[machine.state];
   const k = KIND[machine.kind] ?? KIND.autre;
@@ -93,11 +97,37 @@ export function MachineCard({
           <ThemedText type="smallBold" style={{ color: Pop.ink }}>{bookingLine(next, now)}</ThemedText>
         </View>
       )}
+      {machine.hasPlug && (
+        <View style={styles.plug}>
+          <View style={[styles.plugDot, { backgroundColor: machine.plugOn ? Pop.green : machine.plugOn === false ? Pop.grey : Pop.white }]} />
+          <ThemedText type="smallBold" style={styles.plugText}>
+            Prise {machine.plugOn === null ? 'état inconnu' : machine.plugOn ? 'allumée' : 'coupée'}
+          </ThemedText>
+          {plug &&
+            (plug.pending !== null ? (
+              <Tag label={plug.pending ? 'Allumage…' : 'Coupure…'} color={Pop.yellow} small />
+            ) : (
+              <PopButton
+                label={machine.plugOn ? 'Couper' : 'Allumer'}
+                variant={machine.plugOn ? 'ghost' : 'primary'}
+                small
+                onPress={() => plug.onToggle(!machine.plugOn)}
+              />
+            ))}
+        </View>
+      )}
       {watching ? (
         <Tag label="✓ Tu seras prévenu quand elle sera libre" color={Pop.soft} small />
       ) : busy ? (
         <PopButton label="Me prévenir quand elle est libre" variant="secondary" small busy={watchBusy} onPress={onWatch} />
       ) : null}
+      <PopButton
+        label="Historique 24 h / 7 j →"
+        variant="secondary"
+        small
+        style={{ alignSelf: 'flex-start' }}
+        onPress={() => router.push({ pathname: '/machine/[id]', params: { id: machine.id } })}
+      />
     </View>
   );
 }
@@ -136,6 +166,19 @@ const styles = StyleSheet.create({
   statusHint: { color: Pop.ink, flexShrink: 1, textAlign: 'right' },
   meta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   power: { color: Pop.ink },
+  plug: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    backgroundColor: Pop.bg,
+    borderWidth: 2,
+    borderColor: Pop.ink,
+    borderRadius: Radius.small,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  plugDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: Pop.ink },
+  plugText: { flex: 1, color: Pop.ink },
   booking: {
     borderLeftWidth: 4,
     borderLeftColor: Pop.violet,

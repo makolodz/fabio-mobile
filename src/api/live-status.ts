@@ -20,3 +20,23 @@ export function useLive() {
     () => true,
   );
 }
+
+// Dernier ordre de prise refusé / non exécuté par le terminal (machineId + compteur pour réagir à chaque échec).
+let failed: { machineId: string | null; n: number } = { machineId: null, n: 0 };
+const failedListeners = new Set<() => void>();
+
+export function setCommandFailed(machineId: string | null) {
+  failed = { machineId, n: failed.n + 1 };
+  failedListeners.forEach((l) => l());
+}
+
+export function useCommandFailed() {
+  return useSyncExternalStore(
+    (cb) => {
+      failedListeners.add(cb);
+      return () => failedListeners.delete(cb);
+    },
+    () => failed,
+    () => failed,
+  );
+}
