@@ -13,7 +13,7 @@ export const STATE_STYLE: Record<MachineState, { label: string; color: string; h
   unknown: { label: 'Inconnu', color: Pop.grey, hint: 'Pas de mesure récente' },
 };
 
-const KIND: Record<MachineKind, { label: string; code: string }> = {
+export const KIND: Record<MachineKind, { label: string; code: string }> = {
   printer3d: { label: 'Imprimante 3D', code: '3D' },
   laser: { label: 'Découpe laser', code: 'LZ' },
   autre: { label: 'Machine', code: 'FX' },

@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BorderWidth, BottomTabInset, MaxContentWidth, Pop, PopStyles, Radius, Shadow, Spacing } from '@/constants/theme';
 import { RESERVATIONS_KEY, useMachines } from '@/hooks/use-machines';
+import { groupMachines, isGroup } from '@/api/machine-groups';
 
 const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 const DAYS = [0, 1, 2];
@@ -30,6 +31,8 @@ function slotStart(dayOffset: number, hour: number) {
   return d;
 }
 
+/** Lu seulement dans des gestionnaires d'événements, jamais pendant le rendu. */
+const currentTime = () => Date.now();
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const dayName = (offset: number) =>
   offset === 0 ? 'Aujourd’hui' : offset === 1 ? 'Demain' : capitalize(slotStart(offset, 0).toLocaleDateString('fr-FR', { weekday: 'long' }));
@@ -39,23 +42,32 @@ const hhmm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minut
 export default function ReservationsScreen() {
   const qc = useQueryClient();
   const machines = useMachines().data ?? [];
-  const [machineId, setMachineId] = useState<string | null>(null);
+  const groups = groupMachines(machines);
+  const [groupKey, setGroupKey] = useState<string | null>(null);
   const [day, setDay] = useState(0);
   const [message, setMessage] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
-  const selected = machineId ?? machines[0]?.id ?? null;
+  const group = groups.find((g) => g.key === groupKey) ?? groups[0];
+  const unitIds = new Set(group?.units.map((u) => u.id) ?? []);
   // Heure de référence pour griser les créneaux passés, remise à jour à chaque rechargement.
   const [now, setNow] = useState(Date.now);
 
-  // Toutes les réservations à venir : sert aux créneaux de la machine choisie et à « Mes réservations ».
+  // Toutes les réservations à venir : sert aux créneaux du groupe choisi et à « Mes réservations ».
   const all = useQuery({ queryKey: RESERVATIONS_KEY, queryFn: () => listReservations() });
-  const slots = all.data?.filter((r) => r.machineId === selected);
+  const slots = all.data?.filter((r) => unitIds.has(r.machineId));
   const mine = all.data?.filter((r) => r.mine);
 
-  const refresh = () => { setNow(Date.now()); qc.invalidateQueries({ queryKey: ['reservations'] }); };
+  const refresh = () => { setNow(currentTime()); qc.invalidateQueries({ queryKey: ['reservations'] }); };
   const create = useMutation({
-    mutationFn: (start: Date) =>
-      createReservation(selected as string, start.toISOString(), new Date(start.getTime() + 3600_000).toISOString()),
-    onSuccess: () => { setMessage({ text: 'Réservation enregistrée.', tone: 'ok' }); refresh(); },
+    mutationFn: (start: Date) => {
+      if (!group) throw new Error('Aucune machine.');
+      // Groupe de machines identiques : le serveur choisit une unité libre.
+      const target = isGroup(group) && group.model ? { model: group.model } : { machineId: group.units[0].id };
+      return createReservation(target, start.toISOString(), new Date(start.getTime() + 3600_000).toISOString());
+    },
+    onSuccess: (r) => {
+      setMessage({ text: group && isGroup(group) ? `Réservé : ${r.machineName}.` : 'Réservation enregistrée.', tone: 'ok' });
+      refresh();
+    },
     onError: (e: Error) => { setMessage({ text: e.message, tone: 'error' }); refresh(); },
   });
   const cancel = useMutation({
@@ -64,12 +76,16 @@ export default function ReservationsScreen() {
     onError: (e: Error) => setMessage({ text: e.message, tone: 'error' }),
   });
 
-  function slotStatus(start: Date): SlotStatus {
+  /** État d'un créneau pour le groupe choisi, et nombre d'unités encore libres. */
+  function slotStatus(start: Date): { status: SlotStatus; free: number } {
     // L'heure en cours reste réservable (le serveur refuse seulement un créneau déjà terminé).
-    if (start.getTime() + 3600_000 <= now) return 'past';
+    if (start.getTime() + 3600_000 <= now) return { status: 'past', free: 0 };
     const end = start.getTime() + 3600_000;
-    const hit = slots?.find((r) => start.getTime() < Date.parse(r.endsAt) && end > Date.parse(r.startsAt));
-    return hit ? (hit.mine ? 'mine' : 'taken') : 'free';
+    const hits = slots?.filter((r) => start.getTime() < Date.parse(r.endsAt) && end > Date.parse(r.startsAt)) ?? [];
+    if (hits.some((r) => r.mine)) return { status: 'mine', free: 0 };
+    const busy = new Set(hits.map((r) => r.machineId));
+    const free = (group?.units ?? []).filter((u) => !busy.has(u.id)).length;
+    return { status: free > 0 ? 'free' : 'taken', free };
   }
 
   const machineName = (id: string) => machines.find((m) => m.id === id)?.name ?? 'Machine';
@@ -78,18 +94,23 @@ export default function ReservationsScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView contentContainerStyle={styles.content}>
-          <ScreenHeader eyebrow="Créneaux d’une heure" eyebrowColor={Pop.yellow} title="Réserver" subtitle="Choisis une machine, un jour, puis touche un créneau libre." />
+          <ScreenHeader eyebrow="Créneaux d’une heure" eyebrowColor={Pop.yellow} title="Réserver" subtitle="Choisis une machine, un jour, puis touche un créneau libre. Pour des machines identiques, Fabio te donne celle qui est libre." />
 
           <ThemedText type="smallBold">Machine</ThemedText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
-            {machines.map((m) => {
-              const active = m.id === selected;
+            {groups.map((g) => {
+              const active = g.key === group?.key;
+              const freeNow = g.units.filter((u) => u.state === 'free').length;
+              const dot = isGroup(g) ? (freeNow > 0 ? Pop.green : Pop.yellow) : STATE_STYLE[g.units[0].state].color;
+              const sub = isGroup(g) ? `${g.units.length} machines · ${freeNow} libre${freeNow > 1 ? 's' : ''}` : STATE_STYLE[g.units[0].state].label;
               return (
-                <Pressable key={m.id} onPress={() => setMachineId(m.id)} style={[styles.machine, active && styles.machineActive]}>
-                  <View style={[styles.machineDot, { backgroundColor: STATE_STYLE[m.state].color }]} />
+                <Pressable key={g.key} onPress={() => setGroupKey(g.key)} style={[styles.machine, active && styles.machineActive]}>
+                  <View style={[styles.machineDot, { backgroundColor: dot }]} />
                   <View>
-                    <ThemedText style={[styles.machineName, active && { color: Pop.white }]}>{m.name}</ThemedText>
-                    <ThemedText type="small" style={{ color: active ? Pop.soft : Pop.muted }}>{STATE_STYLE[m.state].label}</ThemedText>
+                    <ThemedText style={[styles.machineName, active && { color: Pop.white }]}>
+                      {g.name}{isGroup(g) ? ` ×${g.units.length}` : ''}
+                    </ThemedText>
+                    <ThemedText type="small" style={{ color: active ? Pop.soft : Pop.muted }}>{sub}</ThemedText>
                   </View>
                 </Pressable>
               );
@@ -100,7 +121,7 @@ export default function ReservationsScreen() {
             {DAYS.map((d) => {
               const active = d === day;
               return (
-                <Pressable key={d} onPress={() => { setDay(d); setNow(Date.now()); }} style={[styles.day, active && styles.dayActive]}>
+                <Pressable key={d} onPress={() => { setDay(d); setNow(currentTime()); }} style={[styles.day, active && styles.dayActive]}>
                   <ThemedText type="smallBold" style={{ color: active ? Pop.white : Pop.ink }} numberOfLines={1}>
                     {dayName(d)}
                   </ThemedText>
@@ -114,7 +135,8 @@ export default function ReservationsScreen() {
             <View style={styles.grid}>
               {HOURS.map((h) => {
                 const start = slotStart(day, h);
-                const status = slotStatus(start);
+                const { status, free } = slotStatus(start);
+                const total = group?.units.length ?? 1;
                 const disabled = status !== 'free' || create.isPending;
                 return (
                   <Pressable
@@ -130,7 +152,7 @@ export default function ReservationsScreen() {
                     ]}>
                     <ThemedText style={[styles.slotHour, status === 'past' && { color: Pop.grey }]}>{`${h}h`}</ThemedText>
                     <ThemedText type="small" style={{ color: status === 'past' ? Pop.grey : status === 'free' ? Pop.violet : Pop.ink }}>
-                      {SLOT[status].label}
+                      {status === 'free' && total > 1 ? `${free}/${total} libres` : SLOT[status].label}
                     </ThemedText>
                   </Pressable>
                 );

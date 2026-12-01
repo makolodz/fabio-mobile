@@ -7,9 +7,16 @@ export function listReservations(machineId?: string): Promise<Reservation[]> {
   return api<Reservation[]>(`/reservations${q}`);
 }
 
-/** Refus possibles : 409 (créneau déjà réservé), 400 (créneau passé ou invalide). */
-export function createReservation(machineId: string, startsAt: string, endsAt: string): Promise<unknown> {
-  return api('/reservations', { method: 'POST', body: JSON.stringify({ machineId, startsAt, endsAt }) });
+/**
+ * Réserve une machine précise, ou une unité libre d'un modèle (le serveur choisit laquelle).
+ * Refus possibles : 409 (créneau déjà réservé), 400 (créneau passé ou invalide).
+ */
+export function createReservation(
+  target: { machineId: string } | { model: string },
+  startsAt: string,
+  endsAt: string,
+): Promise<{ machineId: string; machineName: string }> {
+  return api('/reservations', { method: 'POST', body: JSON.stringify({ ...target, startsAt, endsAt }) });
 }
 
 export function cancelReservation(id: string): Promise<void> {

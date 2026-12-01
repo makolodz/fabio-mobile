@@ -17,6 +17,8 @@ export type Machine = {
   id: string;
   name: string;
   kind: MachineKind;
+  /** Modèle partagé par des machines identiques (null = machine seule). */
+  model: string | null;
   /** « unknown » est décidé par le serveur (plus de mesure récente). */
   state: MachineState;
   powerW: number | null;
@@ -69,4 +71,16 @@ export type DictatedRule = {
   sourcePhrase: string;
   rule: Rule;
   status: 'draft' | 'active';
+};
+
+/** Article de l'inventaire des matières premières (lecture seule dans l'appli). */
+export type StockItem = {
+  id: string;
+  label: string;
+  category: string | null;
+  unit: string | null;
+  quantity: number;
+  alertBelow: number | null;
+  low: boolean;
+  updatedAt: string;
 };

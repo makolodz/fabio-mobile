@@ -27,6 +27,15 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="stock">
+        <NativeTabs.Trigger.Label>Matières</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf="shippingbox.fill"
+          src={require('@/assets/images/tabIcons/box.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="rules">
         <NativeTabs.Trigger.Label>Règles</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

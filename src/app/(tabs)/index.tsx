@@ -7,6 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLive } from '@/api/live-status';
 import { listRules, notifyWhenFree, RULES_KEY } from '@/api/rules';
 import type { MachineState } from '@/api/types';
+import { groupMachines, isGroup } from '@/api/machine-groups';
+import { GroupCard } from '@/components/group-card';
 import { MachineCard, STATE_STYLE } from '@/components/machine-card';
 import { Banner, EmptyState, PopButton, ScreenHeader } from '@/components/pop';
 import { ThemedText } from '@/components/themed-text';
@@ -62,6 +64,7 @@ export default function MachinesScreen() {
     onSuccess: () => qc.invalidateQueries({ queryKey: RULES_KEY }),
   });
   const machineName = (id: string) => data?.find((m) => m.id === id)?.name ?? 'Machine';
+  const groups = groupMachines(data ?? []);
 
   const header = (
     <View style={styles.headerBlock}>
@@ -119,18 +122,25 @@ export default function MachinesScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <FlatList
-          data={data}
-          keyExtractor={(m) => m.id}
-          renderItem={({ item }) => (
-            <MachineCard
-              machine={item}
-              next={nextFor(item.id)}
-              now={now}
-              watching={watched.has(item.id)}
-              watchBusy={watch.isPending && watch.variables === item.id}
-              onWatch={() => watch.mutate(item.id)}
-            />
-          )}
+          data={groups}
+          keyExtractor={(g) => g.key}
+          renderItem={({ item: g }) => {
+            if (isGroup(g)) {
+              const ids = new Set(g.units.map((u) => u.id));
+              return <GroupCard group={g} mine={upcoming.find((r) => r.mine && ids.has(r.machineId))} />;
+            }
+            const m = g.units[0];
+            return (
+              <MachineCard
+                machine={m}
+                next={nextFor(m.id)}
+                now={now}
+                watching={watched.has(m.id)}
+                watchBusy={watch.isPending && watch.variables === m.id}
+                onWatch={() => watch.mutate(m.id)}
+              />
+            );
+          }}
           extraData={[now, watched.size, reservations.dataUpdatedAt, watch.isPending]}
           ListHeaderComponent={header}
           ListEmptyComponent={!isLoading && !isError ? <EmptyState title="Aucune machine déclarée" hint="Le fabmanager les ajoute dans le back-office." /> : undefined}

@@ -10,6 +10,7 @@ import { ThemedText } from './themed-text';
 const ICONS = {
   home: require('@/assets/images/tabIcons/machines.png'),
   reservations: require('@/assets/images/tabIcons/calendar.png'),
+  stock: require('@/assets/images/tabIcons/box.png'),
   rules: require('@/assets/images/tabIcons/bell.png'),
 };
 
@@ -25,6 +26,9 @@ export default function AppTabs() {
           </TabTrigger>
           <TabTrigger name="reservations" href="/reservations" asChild>
             <TabButton icon={ICONS.reservations}>Réserver</TabButton>
+          </TabTrigger>
+          <TabTrigger name="stock" href="/stock" asChild>
+            <TabButton icon={ICONS.stock}>Matières</TabButton>
           </TabTrigger>
           <TabTrigger name="rules" href="/rules" asChild>
             <TabButton icon={ICONS.rules}>Règles</TabButton>
