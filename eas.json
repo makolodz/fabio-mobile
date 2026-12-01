@@ -4,7 +4,7 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "http://10.50.216.34:3100" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://fabioffice.maxiko.fr" }
     }
   }
 }
