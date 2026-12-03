@@ -1,3 +1,47 @@
+# Appli mobile : guide pour agent IA
+
+> Contexte commun aux quatre dépôts Fabio, invariants de sécurité et conventions : [PROJET.md](https://github.com/makolodz/fabio-backoffice/blob/main/docs/PROJET.md). Organisation du travail : [TRAVAIL.md](https://github.com/makolodz/fabio-backoffice/blob/main/docs/TRAVAIL.md). Lis-les d'abord ; ce fichier ne couvre que ce dépôt.
+
+## Ce dépôt
+
+Appli Expo (SDK 58, Expo Router) des makers et du fabmanager : état des machines en direct, réservation (une machine ou « une unité libre » d'un modèle), historique, règles et rappels, matières premières, commande des prises pour le fabmanager. Package Android `fr.maxiko.fabio`, projet EAS `@maxiko/fabio`.
+
+## Commandes
+
+```bash
+pnpm install
+cp .env.example .env            # EXPO_PUBLIC_API_URL : URL du back-office (variable PUBLIQUE, aucun secret)
+npx expo start                  # serveur de dev
+npx tsc --noEmit && npx expo lint     # à faire passer avant de dire « fini »
+eas build -p android --profile preview    # APK de test (l'étudiant se connecte à EAS, jamais l'agent)
+```
+
+`EXPO_PUBLIC_API_URL` : `http://10.0.2.2:3000` depuis l'émulateur Android, l'IP du PC depuis un téléphone, `https://fabioffice.maxiko.fr` pour la prod. Les notifications push exigent un build natif avec Firebase (`google-services.json` déjà dans le dépôt) : elles ne marchent pas dans Expo Go.
+
+## Carte du code
+
+| Chemin | Contenu |
+|---|---|
+| `src/app/(tabs)/` | Onglets du bas : Machines (`index`), Réservations, Règles, Matières |
+| `src/app/machine/[id].tsx` | Détail d'une machine : état, prise, historique |
+| `src/app/login.tsx`, `src/session/` | Connexion, jeton stocké de façon sécurisée, contexte de session |
+| `src/api/` | Un fichier par ressource ; `client.ts` ajoute le jeton, `sse.ts` écoute `/api/stream`, `types.ts` décrit les réponses |
+| `src/hooks/use-machines.ts`, `src/components/live-sync.tsx` | Données de machines et mise à jour en direct |
+| `src/components/` | Kit visuel (cartes, `group-card`, `machine-card`, animations) : le réutiliser avant d'en créer un |
+| `src/constants/theme.ts` | Couleurs et styles du design (bordures épaisses, ombres décalées) |
+| `src/notifications/` | Notification locale (rappel de réservation 15 min avant) et enregistrement du push |
+
+## Règles propres à ce dépôt
+
+- **Aucun secret dans l'appli** : la clé IA, le jeton du worker et la clé Firebase de compte de service n'ont rien à faire ici. Tout ce qui est `EXPO_PUBLIC_*` est lisible par n'importe qui.
+- L'appli ne parle qu'à l'API du back-office. Les droits (maker / fabmanager) sont contrôlés côté serveur ; masquer un bouton dans l'appli ne suffit pas.
+- Afficher l'**état réel** d'une prise (retour du terminal), pas l'état demandé. Une prise sans réponse est « inconnue », pas « éteinte ».
+- Toute donnée simulée doit rester marquée « simulée ».
+- Respecter le design existant (palette, bordures, composants) ; textes en français.
+- Si le package Android change, il faut regénérer `google-services.json` côté Firebase et désinstaller l'ancienne appli.
+
+---
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data
