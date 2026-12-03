@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "google-services.json : configuration cliente Firebase, publique par conception (embarquée dans l'APK)"
+paths = ['''google-services\.json$''']
