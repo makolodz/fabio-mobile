@@ -49,3 +49,6 @@ example
 .env
 *firebase-adminsdk*.json
 *service-account*.json
+
+# config Firebase de l'appli Android : récupérée depuis la console Firebase, jamais versionnée
+google-services.json

@@ -16,7 +16,7 @@ npx tsc --noEmit && npx expo lint     # à faire passer avant de dire « fini »
 eas build -p android --profile preview    # APK de test (l'étudiant se connecte à EAS, jamais l'agent)
 ```
 
-`EXPO_PUBLIC_API_URL` : `http://10.0.2.2:3000` depuis l'émulateur Android, l'IP du PC depuis un téléphone, `https://fabioffice.maxiko.fr` pour la prod. Les notifications push exigent un build natif avec Firebase (`google-services.json` déjà dans le dépôt) : elles ne marchent pas dans Expo Go.
+`EXPO_PUBLIC_API_URL` : `http://10.0.2.2:3000` depuis l'émulateur Android, l'IP du PC depuis un téléphone, `https://fabioffice.maxiko.fr` pour la prod. Les notifications push exigent un build natif avec Firebase : elles ne marchent pas dans Expo Go. `google-services.json` n'est **pas** versionné : en local, le déposer à la racine ; sur EAS, il vient de la variable d'environnement de type fichier `GOOGLE_SERVICES_JSON` (voir `app.config.js`).
 
 ## Carte du code
 

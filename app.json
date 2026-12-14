@@ -10,7 +10,6 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "fr.maxiko.fabio",
-      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#6741D9",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

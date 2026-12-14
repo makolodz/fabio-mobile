@@ -1,73 +1,62 @@
-# Fabio — appli mobile (makers)
+# Fabio : appli mobile
 
-Appli Expo des makers : machines en direct, réservation, règles dictées, notifications. Elle parle uniquement à l'API du back-office (`../backoffice`) ; aucune clé Claude ni secret ici, et elle ne commande jamais le matériel directement.
+Appli Android (Expo, React Native) des makers d'un fablab : voir en direct si une machine est libre, réserver un créneau, être prévenu. Le fabmanager s'en sert aussi pour piloter les prises.
 
-## Brancher l'appli sur le back-office
+## Le projet Fabio
 
-1. Démarrer le back-office (voir `../backoffice/README.md`) : PostgreSQL (Docker) puis `pnpm dev` sur le port 3000.
-2. Copier `.env.example` en `.env` et régler `EXPO_PUBLIC_API_URL` :
-   - navigateur sur le PC : `http://localhost:3000`
-   - **téléphone réel (Expo Go) : l'IP LAN du PC**, par exemple `http://192.168.1.20:3000` (localhost désignerait le téléphone). PC et téléphone sur le même réseau.
-   - émulateur Android : `http://10.0.2.2:3000`
-3. `eval "$(fnm env --shell bash)" && fnm use 22.23.4`, puis `npx expo start`.
+Fabio est le compagnon d'un fablab. Des capteurs Zigbee (prises qui mesurent la puissance, radar de présence, qualité de l'air, température) remontent leurs mesures à un Raspberry Pi, qui les transmet à une API. Les makers suivent l'atelier depuis leur téléphone, et le fabmanager le pilote depuis un back-office web.
 
-Limites connues : le back-office n'envoie pas d'en-têtes CORS, donc la version **web** de l'appli ne peut pas l'appeler depuis un autre port (le téléphone n'est pas concerné). Les règles dictées exigent `ANTHROPIC_API_KEY` côté back-office ; sans elle l'écran affiche « L'IA n'est pas disponible ».
+SAÉ « IoT connecté » du BUT MMI 3 (IUT Clermont Auvergne), réalisée **en solo en trois semaines**.
 
----
+| Dépôt | Rôle | Stack |
+|---|---|---|
+| [fabio-backoffice](https://github.com/makolodz/fabio-backoffice) | API, écrans du fabmanager, base de données, IA, notifications push | Next.js, Prisma, PostgreSQL |
+| **fabio-mobile** (ici) | Appli des makers et du fabmanager | Expo, React Native, Expo Router |
+| [fabio-worker](https://github.com/makolodz/fabio-worker) | Terminal IoT sur le Raspberry Pi : capteurs, règles de sécurité, ordres | Node.js, TypeScript, MQTT |
+| [landing](https://github.com/makolodz/landing) | Site vitrine, en ligne sur [fabio.maxiko.fr](https://fabio.maxiko.fr) | Astro, Three.js |
 
-# Welcome to your Expo app 👋
+## Ce que fait l'appli
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+- **Machines en direct** : libre, en marche, en panne ou « inconnu » quand un capteur ne répond plus. Les machines identiques sont regroupées par modèle.
+- **Détail d'une machine** : état réel de sa prise, historique des capteurs sur 24 h ou 7 jours.
+- **Réservations** : réserver une machine précise ou « une unité libre » d'un modèle. Les chevauchements sont refusés par la base de données, pas seulement par l'appli.
+- **Règles dictées** : le maker écrit une phrase (« préviens-moi quand la laser est libre »), l'IA du back-office la transforme en règle, que le maker relit avant de l'activer. Une règle ne fait que **notifier** : l'IA ne commande jamais une machine.
+- **Notifications** : push (Expo Push, Firebase) et rappel local 15 minutes avant une réservation.
+- **Matières premières** : inventaire du fablab, tenu à jour par le fabmanager.
+- **Pour le fabmanager** : allumer ou éteindre une prise. L'appli affiche l'état renvoyé par la prise, pas l'état demandé.
 
-## Get started
+## Choix techniques
 
-1. Install dependencies
+- **Temps réel** : client SSE écrit à la main (React Native n'a pas d'`EventSource`), avec reconnexion progressive et jeton dans l'en-tête. Les événements mettent à jour le cache TanStack Query.
+- **Session** : jeton opaque stocké dans `expo-secure-store` (trousseau du système), envoyé en `Authorization: Bearer`.
+- **Aucun secret dans l'appli** : elle ne parle qu'à l'API du back-office, qui vérifie les droits de chaque appel. Masquer un bouton côté appli n'est jamais la seule protection.
+- **Données simulées signalées** : tant que le matériel n'est pas branché, tout ce qui vient de l'émulateur est marqué « simulé » à l'écran.
 
-   ```bash
-   npm install
-   ```
+## Lancer en local
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Prérequis : Node 22, pnpm, et le [back-office](https://github.com/makolodz/fabio-backoffice) démarré sur le port 3000.
 
 ```bash
-npm run reset-project
+pnpm install
+cp .env.example .env
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Dans `.env`, `EXPO_PUBLIC_API_URL` pointe vers le back-office :
 
-### Other setup steps
+| Où tourne l'appli | Valeur |
+|---|---|
+| Navigateur sur le PC | `http://localhost:3000` |
+| Téléphone réel (Expo Go), sur le même réseau | `http://<IP du PC sur le réseau local>:3000` |
+| Émulateur Android | `http://10.0.2.2:3000` |
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Les notifications push demandent un build natif avec Firebase : elles ne marchent pas dans Expo Go. Le fichier `google-services.json` n'est pas versionné. En local, récupère-le dans la console Firebase et dépose-le à la racine. Sur EAS, il vient de la variable d'environnement `GOOGLE_SERVICES_JSON` (voir [`app.config.js`](app.config.js)) :
 
-## Learn more
+```bash
+eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json
+eas build -p android --profile preview    # APK de test
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Qualité
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+La CI GitHub Actions vérifie chaque push et chaque pull request : typage (`tsc --noEmit`), lint (`expo lint`) et recherche de secrets sur tout l'historique (gitleaks).
